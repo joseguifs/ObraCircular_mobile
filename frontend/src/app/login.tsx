@@ -177,7 +177,7 @@ export default function LoginScreen() {
 
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>Não tem conta?</Text>
-              <Link href="/" style={styles.link}>
+              <Link href="/cadastro" style={styles.link}>
                 Criar conta
               </Link>
             </View>

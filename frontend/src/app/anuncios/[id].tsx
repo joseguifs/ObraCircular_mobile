@@ -197,7 +197,7 @@ function ConteudoDetalhe({ detalhe, nome, usuarioId }: { detalhe: DetalheAnuncio
         showsVerticalScrollIndicator={false}
       >
         {fotos.length > 0 ? (
-          <GaleriaFotos altura={260} fotos={fotos} titulo={anuncio.titulo}>
+          <GaleriaFotos fotos={fotos} titulo={anuncio.titulo}>
             {etiquetas}
           </GaleriaFotos>
         ) : (
