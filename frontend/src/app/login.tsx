@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link, useRouter } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -14,6 +14,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Marca } from "@/components/Marca";
 
 import { autenticarUsuario } from "../services/usuarios";
 
@@ -51,7 +53,8 @@ function Campo({ label, icon, error, children }: CampoProps) {
 export default function LoginScreen() {
   const { width: larguraTela } = useWindowDimensions();
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const { email: emailCadastrado } = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(typeof emailCadastrado === "string" ? emailCadastrado : "");
   const [senha, setSenha] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erros, setErros] = useState<FormErrors>({});
@@ -92,19 +95,21 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.content, { width: Math.min(larguraTela - 56, 464) }]}>
-            <View accessibilityLabel="ObraCircular" style={styles.brand}>
-              <View style={styles.logoBox}>
-                <Text style={styles.logoLetter}>C</Text>
-              </View>
-              <Text style={styles.brandName}>
-                Obra<Text style={styles.brandAccent}>Circular</Text>
-              </Text>
-            </View>
+            <Marca />
 
             <View style={styles.headingBlock}>
               <Text style={styles.title}>Bem-vindo de volta</Text>
               <Text style={styles.subtitle}>Entre para comprar, vender e{"\n"}reaproveitar materiais.</Text>
             </View>
+
+            {emailCadastrado ? (
+              <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.feedbackSuccess]}>
+                <Ionicons color="#287A4B" name="checkmark-circle-outline" size={20} />
+                <Text style={[styles.feedbackText, styles.successText]}>
+                  Conta criada com sucesso! Entre com seu e-mail e senha para continuar.
+                </Text>
+              </View>
+            ) : null}
 
             <Campo error={erros.email} icon="mail-outline" label="E-mail">
               <TextInput
@@ -188,18 +193,6 @@ const styles = StyleSheet.create({
   keyboardView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: 28 },
   content: { alignSelf: "center", paddingTop: 27 },
-  brand: { flexDirection: "row", alignItems: "center", gap: 11 },
-  logoBox: {
-    width: 43,
-    height: 43,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#0A1E2E",
-  },
-  logoLetter: { color: "#2382DC", fontSize: 30, lineHeight: 34, fontWeight: "500" },
-  brandName: { color: "#0B2030", fontSize: 20, fontWeight: "700", letterSpacing: -0.3 },
-  brandAccent: { color: "#2578CF" },
   headingBlock: { marginTop: 34, marginBottom: 30 },
   title: { color: "#071E2F", fontSize: 34, lineHeight: 41, fontWeight: "800", letterSpacing: -1.1 },
   subtitle: { marginTop: 7, color: "#718078", fontSize: 18, lineHeight: 26 },
@@ -231,6 +224,8 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   feedbackError: { backgroundColor: "#FFF0F0" },
+  feedbackSuccess: { backgroundColor: "#EAF7EF" },
+  successText: { color: "#287A4B" },
   feedbackText: { flex: 1, fontSize: 14, lineHeight: 19 },
   apiErrorText: { color: "#A83A3A" },
   submitButton: {
