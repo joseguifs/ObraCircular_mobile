@@ -27,4 +27,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_constraint(op.f("ck_pedidos_entregue_em"), "pedidos", type_="check")
+    # A regra anterior não representa pedido entregue e depois reembolsado: perde-se a data da entrega.
+    op.execute("UPDATE pedidos SET entregue_em = NULL WHERE entregue_em IS NOT NULL AND status <> 'PAGO'")
     op.create_check_constraint(op.f("ck_pedidos_entregue_em"), "pedidos", "entregue_em IS NULL OR status = 'PAGO'")
