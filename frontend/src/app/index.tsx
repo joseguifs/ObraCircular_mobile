@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -15,7 +15,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { cadastrarUsuario, Usuario } from "../services/usuarios";
+import { Marca } from "@/components/Marca";
+
+import { cadastrarUsuario } from "../services/usuarios";
 
 type FormErrors = Partial<
   Record<"nome" | "email" | "senha" | "confirmarSenha" | "telefone" | "termos", string>
@@ -89,6 +91,7 @@ function Campo({ label, optional, icon, error, children }: CampoProps) {
 
 export default function CadastroScreen() {
   const { width: larguraTela } = useWindowDimensions();
+  const router = useRouter();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -100,8 +103,6 @@ export default function CadastroScreen() {
   const [erros, setErros] = useState<FormErrors>({});
   const [mensagemApi, setMensagemApi] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [sucesso, setSucesso] = useState(false);
-  const [usuarioCriado, setUsuarioCriado] = useState<Usuario | null>(null);
 
   async function enviarCadastro() {
     const novosErros = validarFormulario(
@@ -115,24 +116,20 @@ export default function CadastroScreen() {
 
     setErros(novosErros);
     setMensagemApi(null);
-    setSucesso(false);
-    setUsuarioCriado(null);
 
     if (Object.keys(novosErros).length > 0) return;
 
     setEnviando(true);
     try {
-      const usuario = await cadastrarUsuario({
+      const emailCadastrado = email.trim().toLowerCase();
+      await cadastrarUsuario({
         nome: nome.trim().replace(/\s+/g, " "),
-        email: email.trim().toLowerCase(),
+        email: emailCadastrado,
         senha,
         telefone: telefone || null,
       });
-      setSucesso(true);
-      setUsuarioCriado(usuario);
-      setMensagemApi("Conta criada com sucesso!");
-      setSenha("");
-      setConfirmarSenha("");
+      // Como na versão web: a conta criada segue para o login com o e-mail preenchido.
+      router.replace({ pathname: "/login", params: { email: emailCadastrado } });
     } catch (error) {
       setMensagemApi(error instanceof Error ? error.message : "Não foi possível criar sua conta.");
     } finally {
@@ -152,14 +149,7 @@ export default function CadastroScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.content, { width: Math.min(larguraTela - 56, 464) }]}>
-            <View accessibilityLabel="ObraCircular" style={styles.brand}>
-              <View style={styles.logoBox}>
-                <Text style={styles.logoLetter}>C</Text>
-              </View>
-              <Text style={styles.brandName}>
-                Obra<Text style={styles.brandAccent}>Circular</Text>
-              </Text>
-            </View>
+            <Marca />
 
             <View style={styles.headingBlock}>
               <Text style={styles.title}>Crie sua conta</Text>
@@ -275,33 +265,9 @@ export default function CadastroScreen() {
             {erros.termos ? <Text style={[styles.errorText, styles.termsError]}>{erros.termos}</Text> : null}
 
             {mensagemApi ? (
-              <View style={[styles.feedback, sucesso ? styles.feedbackSuccess : styles.feedbackError]}>
-                <Ionicons
-                  color={sucesso ? "#287A4B" : "#A83A3A"}
-                  name={sucesso ? "checkmark-circle-outline" : "alert-circle-outline"}
-                  size={20}
-                />
-                <Text style={[styles.feedbackText, sucesso ? styles.successText : styles.apiErrorText]}>
-                  {mensagemApi}
-                </Text>
-                {usuarioCriado ? (
-                  <Link href={{ pathname: "/usuarios/[id]", params: { id: usuarioCriado.id } }} asChild>
-                    <Pressable
-                      accessibilityLabel="Ver o perfil da conta criada"
-                      accessibilityRole="link"
-                      hitSlop={8}
-                      style={styles.feedbackLink}
-                    >
-                      {/* Com asChild, estilo em função seria descartado pelo Link. */}
-                      {({ pressed }) => (
-                        <View style={[styles.feedbackLinkContent, pressed ? styles.adLinkPressed : null]}>
-                          <Text style={styles.feedbackLinkText}>Ver perfil</Text>
-                          <Ionicons color="#287A4B" name="arrow-forward" size={16} />
-                        </View>
-                      )}
-                    </Pressable>
-                  </Link>
-                ) : null}
+              <View style={styles.feedback}>
+                <Ionicons color="#A83A3A" name="alert-circle-outline" size={20} />
+                <Text style={styles.feedbackText}>{mensagemApi}</Text>
               </View>
             ) : null}
 
@@ -329,19 +295,6 @@ export default function CadastroScreen() {
               </Link>
             </View>
 
-            <Link href="/anuncios/novo" asChild>
-              <Pressable
-                accessibilityLabel="Abrir cadastro de anúncio"
-                accessibilityRole="link"
-                style={({ pressed }) => [
-                  styles.adLink,
-                  pressed ? styles.adLinkPressed : null,
-                ]}
-              >
-                <Ionicons color="#176FD0" name="add-circle-outline" size={20} />
-                <Text style={styles.adLinkText}>Testar cadastro de anúncio</Text>
-              </Pressable>
-            </Link>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -354,18 +307,6 @@ const styles = StyleSheet.create({
   keyboardView: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: 28 },
   content: { alignSelf: "center", paddingTop: 27 },
-  brand: { flexDirection: "row", alignItems: "center", gap: 11 },
-  logoBox: {
-    width: 43,
-    height: 43,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#0A1E2E",
-  },
-  logoLetter: { color: "#2382DC", fontSize: 30, lineHeight: 34, fontWeight: "500" },
-  brandName: { color: "#0B2030", fontSize: 20, fontWeight: "700", letterSpacing: -0.3 },
-  brandAccent: { color: "#2578CF" },
   headingBlock: { marginTop: 34, marginBottom: 30 },
   title: { color: "#071E2F", fontSize: 34, lineHeight: 41, fontWeight: "800", letterSpacing: -1.1 },
   subtitle: { marginTop: 7, color: "#718078", fontSize: 18, lineHeight: 26 },
@@ -412,15 +353,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
+    backgroundColor: "#FFF0F0",
   },
-  feedbackSuccess: { backgroundColor: "#EAF7EF" },
-  feedbackError: { backgroundColor: "#FFF0F0" },
-  feedbackText: { flex: 1, fontSize: 14, lineHeight: 19 },
-  feedbackLink: { minHeight: 40, paddingHorizontal: 6, justifyContent: "center" },
-  feedbackLinkContent: { flexDirection: "row", alignItems: "center", gap: 4 },
-  feedbackLinkText: { color: "#287A4B", fontSize: 14, fontWeight: "800" },
-  successText: { color: "#287A4B" },
-  apiErrorText: { color: "#A83A3A" },
+  feedbackText: { flex: 1, color: "#A83A3A", fontSize: 14, lineHeight: 19 },
   submitButton: {
     height: 58,
     marginTop: 28,
@@ -437,14 +372,4 @@ const styles = StyleSheet.create({
   submitButtonPressed: { backgroundColor: "#0F5DB2", transform: [{ scale: 0.995 }] },
   submitButtonDisabled: { opacity: 0.58, shadowOpacity: 0 },
   submitButtonText: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
-  adLink: {
-    marginTop: 18,
-    paddingVertical: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  adLinkPressed: { opacity: 0.65 },
-  adLinkText: { color: "#176FD0", fontSize: 15, fontWeight: "700" },
 });

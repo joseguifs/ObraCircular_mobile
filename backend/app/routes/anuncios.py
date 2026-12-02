@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
@@ -13,7 +13,15 @@ from app.models.categoria import Categoria
 from app.models.endereco import Endereco
 from app.models.enums import StatusAnuncio, StatusCategoria, StatusUsuario
 from app.models.usuario import Usuario
-from app.schemas.anuncio import AnuncioCreate, AnuncioResponse, AnuncioUpdate
+from app.models.anuncio_imagem import AnuncioImagem
+from app.schemas.anuncio import (
+    AnuncioCreate,
+    AnuncioImagemLista,
+    AnuncioImagemResposta,
+    AnuncioResponse,
+    AnuncioUpdate,
+)
+from app.services.anuncio_imagens import AnuncioImagemService, url_publica
 
 
 router = APIRouter()
@@ -192,3 +200,43 @@ def deletar_anuncio(anuncio_id: UUID, db: DbSession) -> Response:
     anuncio.deletado_em = datetime.now(timezone.utc)
     salvar(db)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _resposta_imagem(imagem: AnuncioImagem) -> AnuncioImagemResposta:
+    return AnuncioImagemResposta(
+        id=imagem.id,
+        anuncio_id=imagem.anuncio_id,
+        url=url_publica(imagem.chave_objeto),
+        nome_original=imagem.nome_original,
+        mime_type=imagem.mime_type,
+        tamanho_bytes=imagem.tamanho_bytes,
+        ordem=imagem.ordem,
+        criado_em=imagem.criado_em,
+    )
+
+
+@router.post("/{anuncio_id}/imagens", response_model=AnuncioImagemLista, status_code=status.HTTP_201_CREATED)
+def adicionar_imagens(
+    anuncio_id: UUID,
+    vendedor_id: Annotated[UUID, Form()],
+    files: Annotated[list[UploadFile], File(description="Fotos JPG, PNG ou WebP")],
+    db: DbSession,
+) -> AnuncioImagemLista:
+    """Adiciona fotos a um anúncio do vendedor. A primeira foto do anúncio vira a capa."""
+
+    anuncio = buscar_anuncio_ativo(anuncio_id, db)
+    try:
+        imagens = AnuncioImagemService(db).adicionar(anuncio, vendedor_id, files)
+    finally:
+        for arquivo in files:
+            arquivo.file.close()
+    return AnuncioImagemLista(items=[_resposta_imagem(imagem) for imagem in imagens])
+
+
+@router.get("/{anuncio_id}/imagens", response_model=AnuncioImagemLista)
+def listar_imagens(anuncio_id: UUID, db: DbSession) -> AnuncioImagemLista:
+    """Lista as fotos de um anúncio, a capa primeiro."""
+
+    buscar_anuncio_ativo(anuncio_id, db)
+    imagens = AnuncioImagemService(db).listar(anuncio_id)
+    return AnuncioImagemLista(items=[_resposta_imagem(imagem) for imagem in imagens])

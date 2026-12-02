@@ -1,4 +1,5 @@
 from app.models.anuncio import Anuncio
+from app.models.anuncio_imagem import AnuncioImagem
 from app.models.anuncio_pergunta import AnuncioPergunta
 from app.models.categoria import Categoria
 from app.models.contestacao import Contestacao
@@ -11,6 +12,7 @@ from app.models.usuario import Usuario
 
 __all__ = [
     "Anuncio",
+    "AnuncioImagem",
     "AnuncioPergunta",
     "Categoria",
     "Contestacao",

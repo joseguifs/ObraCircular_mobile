@@ -14,7 +14,6 @@ const anuncioValido = {
   categoriaId: "10000000-0000-4000-8000-000000000003",
   preco: "R$ 120,00",
   quantidade: "4",
-  imagemUrl: "https://example.com/piso.jpg",
   unidade: "CAIXA",
   estadoConservacao: "NOVO",
   dimensoes: " 60 × 60 cm ",
@@ -29,7 +28,6 @@ test("aceita e normaliza um anúncio válido", () => {
     categoria_id: "10000000-0000-4000-8000-000000000003",
     preco: 120,
     quantidade: 4,
-    imagem_url: "https://example.com/piso.jpg",
     unidade: "CAIXA",
     estado_conservacao: "NOVO",
     dimensoes: "60 × 60 cm",
@@ -45,13 +43,11 @@ test("rejeita os campos obrigatórios inválidos", () => {
     categoriaId: "",
     preco: "",
     quantidade: "-1",
-    imagemUrl: "arquivo-local.jpg",
   });
 
   assert.deepEqual(Object.keys(erros).sort(), [
     "categoriaId",
     "descricao",
-    "imagemUrl",
     "preco",
     "quantidade",
     "titulo",

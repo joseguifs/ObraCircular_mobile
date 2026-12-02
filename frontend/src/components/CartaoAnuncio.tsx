@@ -9,6 +9,7 @@ import { Anuncio } from "@/services/anuncios";
 import { Categoria } from "@/services/categorias";
 import { Ionicons } from "@expo/vector-icons";
 import { cores, raios } from "@/theme/tokens";
+import { urlDaImagem } from "@/services/api";
 
 type CartaoAnuncioProps = {
   anuncio: Anuncio;
@@ -33,7 +34,7 @@ export function CartaoAnuncio({ anuncio, categoria, onPress }: CartaoAnuncioProp
           <Image
             contentFit="cover"
             onError={() => setImagemFalhou(true)}
-            source={{ uri: anuncio.imagem_url ?? undefined }}
+            source={{ uri: urlDaImagem(anuncio.imagem_url) ?? undefined }}
             style={styles.imagem}
             transition={150}
           />

@@ -7,7 +7,6 @@ export type DadosFormularioAnuncio = {
   categoriaId: string;
   preco: string;
   quantidade: string;
-  imagemUrl: string;
   unidade: string;
   estadoConservacao: string;
   dimensoes: string;
@@ -55,9 +54,6 @@ export function validarAnuncio(dados: DadosFormularioAnuncio): ErrosFormularioAn
   if (!ESTADOS_CONSERVACAO.some((item) => item.valor === dados.estadoConservacao)) erros.estadoConservacao = "Informe o estado de conservação.";
   if (!MODALIDADES_ENTREGA.some((item) => item.valor === dados.modalidadeEntrega)) erros.modalidadeEntrega = "Selecione retirada ou entrega.";
   if (dados.dimensoes.trim().length > 200) erros.dimensoes = "Use até 200 caracteres para as dimensões.";
-  if (dados.imagemUrl.trim() && !/^https?:\/\/\S+$/i.test(dados.imagemUrl.trim())) {
-    erros.imagemUrl = "Informe um endereço de imagem iniciado por http:// ou https://.";
-  }
 
   return erros;
 }
@@ -73,6 +69,5 @@ export function normalizarAnuncio(dados: DadosFormularioAnuncio) {
     estado_conservacao: dados.estadoConservacao as EstadoConservacao,
     dimensoes: dados.dimensoes.trim().replace(/\s+/g, " ") || null,
     modalidade_entrega: dados.modalidadeEntrega as ModalidadeEntrega,
-    imagem_url: dados.imagemUrl.trim() || null,
   };
 }

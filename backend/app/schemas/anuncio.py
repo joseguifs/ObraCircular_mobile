@@ -15,7 +15,6 @@ class AnuncioBase(BaseModel):
     categoria_id: UUID
     endereco_id: UUID
     preco: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
-    imagem_url: str | None = Field(default=None, max_length=2048)
     quantidade: Decimal = Field(ge=0, max_digits=15, decimal_places=3)
     unidade: UnidadeMaterial = UnidadeMaterial.UNIDADE
     estado_conservacao: EstadoConservacao = EstadoConservacao.NAO_INFORMADO
@@ -36,17 +35,6 @@ class AnuncioBase(BaseModel):
             return " ".join(valor.split())
         return valor
 
-    @field_validator("imagem_url", mode="before")
-    @classmethod
-    def normalizar_imagem_url(cls, valor: object) -> object:
-        if valor is None or valor == "":
-            return None
-        if isinstance(valor, str):
-            valor = valor.strip()
-            if not valor.lower().startswith(("http://", "https://")):
-                raise ValueError("a URL da imagem deve começar com http:// ou https://")
-        return valor
-
 
 class AnuncioCreate(AnuncioBase):
     vendedor_id: UUID
@@ -58,7 +46,6 @@ class AnuncioUpdate(BaseModel):
     categoria_id: UUID | None = None
     endereco_id: UUID | None = None
     preco: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
-    imagem_url: str | None = Field(default=None, max_length=2048)
     quantidade: Decimal | None = Field(default=None, ge=0, max_digits=15, decimal_places=3)
     unidade: UnidadeMaterial | None = None
     estado_conservacao: EstadoConservacao | None = None
@@ -100,20 +87,30 @@ class AnuncioUpdate(BaseModel):
             return " ".join(valor.split())
         return valor
 
-    @field_validator("imagem_url", mode="before")
-    @classmethod
-    def normalizar_imagem_url(cls, valor: object) -> object:
-        if valor is None or valor == "":
-            return None
-        if isinstance(valor, str):
-            valor = valor.strip()
-            if not valor.lower().startswith(("http://", "https://")):
-                raise ValueError("a URL da imagem deve começar com http:// ou https://")
-        return valor
+
+class AnuncioImagemResposta(BaseModel):
+    """Foto de um anúncio. A url é relativa ao backend (ex.: /uploads/anuncios/...)."""
+
+    id: UUID
+    anuncio_id: UUID
+    url: str
+    nome_original: str
+    mime_type: str
+    tamanho_bytes: int
+    ordem: int
+    criado_em: datetime
+
+
+class AnuncioImagemLista(BaseModel):
+    items: list[AnuncioImagemResposta]
 
 
 class AnuncioResponse(BaseModel):
-    """Dados de um anúncio retornados pela API."""
+    """Dados de um anúncio retornados pela API.
+
+    imagem_url é a capa: a primeira foto enviada (URL relativa a /uploads) ou,
+    em anúncios antigos, o link informado antes do envio de fotos.
+    """
 
     id: UUID
     titulo: str

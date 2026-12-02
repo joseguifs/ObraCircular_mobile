@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BotaoComprarPix } from "@/components/BotaoComprarPix";
 import { BotaoContatoVendedor } from "@/components/BotaoContatoVendedor";
 import { CabecalhoTopo } from "@/components/CabecalhoTopo";
+import { GaleriaFotos } from "@/components/GaleriaFotos";
 import { PerguntasAnuncio } from "@/components/PerguntasAnuncio";
 import { LinhaInformacao } from "@/components/LinhaInformacao";
 import { obterCorFundoAnuncio } from "@/features/anuncios/categorias";
@@ -29,8 +30,8 @@ import {
   formatarPreco,
   obterIniciais,
 } from "@/features/usuarios/perfil";
-import { Anuncio, obterAnuncio } from "@/services/anuncios";
-import { ErroApi } from "@/services/api";
+import { Anuncio, listarFotosAnuncio, obterAnuncio } from "@/services/anuncios";
+import { ErroApi, urlDaImagem } from "@/services/api";
 import { Categoria, listarCategorias } from "@/services/categorias";
 import { obterUsuario, Usuario } from "@/services/usuarios";
 import { cores, raios } from "@/theme/tokens";
@@ -40,6 +41,8 @@ type DetalheAnuncio = {
   categoria: Categoria | null;
   vendedor: Usuario;
   localizacao: string | null;
+  /** Endereços completos das fotos, a capa primeiro. */
+  fotos: string[];
 };
 
 type EstadoDetalhe =
@@ -57,10 +60,16 @@ async function carregarDetalheAnuncio(anuncioId: string): Promise<DetalheAnuncio
     throw error;
   }
 
-  const [categorias, vendedor] = await Promise.all([
+  const [categorias, vendedor, fotosEnviadas] = await Promise.all([
     listarCategorias(),
     obterUsuario(anuncio.vendedor_id),
+    // Sem as fotos o anúncio ainda pode ser exibido com a capa.
+    listarFotosAnuncio(anuncio.id).catch(() => []),
   ]);
+  const capa = urlDaImagem(anuncio.imagem_url);
+  const fotos = fotosEnviadas.length
+    ? fotosEnviadas.map((foto) => urlDaImagem(foto.url)).filter((url): url is string => Boolean(url))
+    : capa ? [capa] : [];
 
   const categoria = categorias.find((item) => item.id === anuncio.categoria_id) ?? null;
 
@@ -69,6 +78,7 @@ async function carregarDetalheAnuncio(anuncioId: string): Promise<DetalheAnuncio
     categoria,
     vendedor,
     localizacao: anuncio.cidade && anuncio.estado ? `${anuncio.cidade}/${anuncio.estado}` : null,
+    fotos,
   };
 }
 
@@ -161,11 +171,23 @@ export default function AnuncioDetalheScreen() {
 }
 
 function ConteudoDetalhe({ detalhe, nome, usuarioId }: { detalhe: DetalheAnuncio; nome?: string; usuarioId?: string }) {
-  const { anuncio, categoria, vendedor, localizacao } = detalhe;
+  const { anuncio, categoria, vendedor, localizacao, fotos } = detalhe;
   const status = descreverStatusAnuncio(anuncio.status);
   const publicadoEm = formatarData(anuncio.postado_em);
   const membroDesde = formatarMembroDesde(vendedor.criado_em);
   const usuarioLogado = usuarioId && ehIdentificadorValido(usuarioId) ? usuarioId : undefined;
+  const etiquetas = (
+    <>
+      {categoria ? (
+        <View style={styles.bannerBadge}>
+          <Text style={styles.bannerBadgeTexto}>{categoria.nome}</Text>
+        </View>
+      ) : <View />}
+      <View style={[styles.bannerBadge, styles.bannerBadgeStatus]}>
+        <Text style={styles.bannerBadgeTexto}>{status.rotulo}</Text>
+      </View>
+    </>
+  );
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.teclado}>
@@ -174,16 +196,13 @@ function ConteudoDetalhe({ detalhe, nome, usuarioId }: { detalhe: DetalheAnuncio
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.banner, { backgroundColor: obterCorFundoAnuncio(anuncio.id) }]}>
-          {categoria ? (
-            <View style={styles.bannerBadge}>
-              <Text style={styles.bannerBadgeTexto}>{categoria.nome}</Text>
-            </View>
-          ) : <View />}
-          <View style={[styles.bannerBadge, styles.bannerBadgeStatus]}>
-            <Text style={styles.bannerBadgeTexto}>{status.rotulo}</Text>
-          </View>
-        </View>
+        {fotos.length > 0 ? (
+          <GaleriaFotos altura={260} fotos={fotos} titulo={anuncio.titulo}>
+            {etiquetas}
+          </GaleriaFotos>
+        ) : (
+          <View style={[styles.banner, { backgroundColor: obterCorFundoAnuncio(anuncio.id) }]}>{etiquetas}</View>
+        )}
 
         <View style={styles.conteudo}>
           <Text accessibilityRole="header" style={styles.titulo}>{anuncio.titulo}</Text>

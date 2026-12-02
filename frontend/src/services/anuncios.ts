@@ -1,4 +1,7 @@
+import { Platform } from "react-native";
+
 import { requisicaoApi } from "./api";
+import type { FotoSelecionada } from "@/features/anuncios/fotos";
 import type { EstadoConservacao, ModalidadeEntrega, UnidadeMaterial } from "@/features/anuncios/materiais";
 
 export type StatusAnuncio = "ATIVO" | "ESGOTADO" | "ENCERRADO";
@@ -32,7 +35,6 @@ export type CriarAnuncio = {
   vendedor_id: string;
   endereco_id: string;
   preco: number;
-  imagem_url: string | null;
   quantidade: number;
   unidade: UnidadeMaterial;
   estado_conservacao: EstadoConservacao;
@@ -74,4 +76,49 @@ export function excluirAnuncio(anuncioId: string): Promise<null> {
   return requisicaoApi<null>(`/api/v1/anuncios/${encodeURIComponent(anuncioId)}`, {
     method: "DELETE",
   });
+}
+
+export type FotoAnuncio = {
+  id: string;
+  anuncio_id: string;
+  /** Caminho relativo à API (/uploads/...); use urlDaImagem para exibir. */
+  url: string;
+  nome_original: string;
+  mime_type: string;
+  tamanho_bytes: number;
+  ordem: number;
+  criado_em: string;
+};
+
+export async function listarFotosAnuncio(anuncioId: string): Promise<FotoAnuncio[]> {
+  const resposta = await requisicaoApi<{ items: FotoAnuncio[] }>(
+    `/api/v1/anuncios/${encodeURIComponent(anuncioId)}/imagens`,
+  );
+  return resposta.items;
+}
+
+/** Envia as fotos na ordem escolhida; a primeira foto do anúncio vira a capa. */
+export async function enviarFotosAnuncio(
+  anuncioId: string,
+  vendedorId: string,
+  fotos: FotoSelecionada[],
+): Promise<FotoAnuncio[]> {
+  const formulario = new FormData();
+  formulario.append("vendedor_id", vendedorId);
+  for (const foto of fotos) {
+    if (Platform.OS === "web") {
+      // No navegador o seletor devolve uma URL blob: lê o arquivo para anexá-lo.
+      const arquivo = await fetch(foto.uri).then((resposta) => resposta.blob());
+      formulario.append("files", arquivo, foto.nome);
+    } else {
+      // No app nativo o FormData aceita o arquivo local pelo uri.
+      formulario.append("files", { uri: foto.uri, name: foto.nome, type: foto.tipo } as unknown as Blob);
+    }
+  }
+
+  const resposta = await requisicaoApi<{ items: FotoAnuncio[] }>(
+    `/api/v1/anuncios/${encodeURIComponent(anuncioId)}/imagens`,
+    { method: "POST", body: formulario },
+  );
+  return resposta.items;
 }
