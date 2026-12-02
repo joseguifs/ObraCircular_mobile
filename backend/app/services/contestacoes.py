@@ -1,9 +1,10 @@
 """Abertura e consulta de contestações pelo comprador.
 
-Regras adaptadas da versão web: lá a contestação depende da confirmação da entrega
-por PIN. No app ainda não há entrega registrada, então o prazo conta a partir do
-pagamento aprovado e a contestação vale enquanto o valor não foi repassado ao
-vendedor. Uma contestação ativa bloqueia o repasse manual no painel admin.
+Regras da versão web: o prazo conta a partir da confirmação da entrega por PIN.
+Diferente da web, o app também aceita contestar um pedido pago ainda não entregue
+(ex.: "não recebi o pedido"), sem prazo, porque o repasse ao vendedor não espera a
+entrega. Em todos os casos o valor não pode ter sido repassado ainda. Uma
+contestação ativa bloqueia o repasse manual no painel admin.
 """
 from __future__ import annotations
 
@@ -47,9 +48,16 @@ class SituacaoContestacao:
 
 
 def prazo_contestacao(pedido: Pedido, settings: Settings) -> datetime | None:
-    if pedido.status != StatusPedido.PAGO or pedido.pago_em is None:
+    """Fim do prazo, contado da entrega; None enquanto a entrega não foi confirmada."""
+    if pedido.entregue_em is None:
         return None
-    return _com_fuso(pedido.pago_em) + timedelta(days=settings.contestacao_prazo_dias)
+    return _com_fuso(pedido.entregue_em) + timedelta(days=settings.contestacao_prazo_dias)
+
+
+def dentro_do_prazo(pedido: Pedido, settings: Settings, agora: datetime) -> bool:
+    # O instante exato do fim do prazo ainda é aceito.
+    prazo = prazo_contestacao(pedido, settings)
+    return pedido.status == StatusPedido.PAGO and (prazo is None or agora <= prazo)
 
 
 def pedidos_com_contestacao_ativa(db: Session, pedido_ids: Iterable[UUID]) -> set[UUID]:
@@ -83,12 +91,11 @@ def situacoes_contestacao(
 
     situacoes = {}
     for pedido in pedidos:
-        prazo = prazo_contestacao(pedido, settings)
         ativa = pedido.id in ativas
         situacoes[pedido.id] = SituacaoContestacao(
-            prazo_em=prazo,
+            prazo_em=prazo_contestacao(pedido, settings) if pedido.status == StatusPedido.PAGO else None,
             ativa=ativa,
-            pode_contestar=prazo is not None and agora <= prazo and not ativa and pedido.id not in repassados,
+            pode_contestar=dentro_do_prazo(pedido, settings, agora) and not ativa and pedido.id not in repassados,
         )
     return situacoes
 
@@ -142,12 +149,11 @@ class ContestacaoService:
                 "O valor desta compra já foi repassado ao vendedor. Fale com o suporte da Obra Circular.",
             )
 
-        # Conferido depois dos bloqueios; o instante exato do prazo ainda é aceito.
-        prazo = prazo_contestacao(pedido, self.settings)
-        if prazo is None or _agora() > prazo:
+        # Conferido depois dos bloqueios.
+        if not dentro_do_prazo(pedido, self.settings, _agora()):
             raise self._recusar(
                 status.HTTP_409_CONFLICT,
-                f"O prazo para contestar terminou {self.settings.contestacao_prazo_dias} dias após o pagamento.",
+                f"O prazo para contestar terminou {self.settings.contestacao_prazo_dias} dias após a entrega.",
             )
 
         contestacao = Contestacao(
