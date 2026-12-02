@@ -8,6 +8,7 @@ import { formatarQuantidade } from "@/features/anuncios/materiais";
 import { descreverStatusAnuncio, formatarData, formatarPreco } from "@/features/usuarios/perfil";
 import { Anuncio } from "@/services/anuncios";
 import { cores, raios } from "@/theme/tokens";
+import { urlDaImagem } from "@/services/api";
 
 type ItemAnuncioPerfilProps = {
   anuncio: Anuncio;
@@ -39,7 +40,7 @@ export function ItemAnuncioPerfil({ anuncio }: ItemAnuncioPerfilProps) {
           <Image
             contentFit="cover"
             onError={() => setImagemFalhou(true)}
-            source={{ uri: anuncio.imagem_url ?? undefined }}
+            source={{ uri: urlDaImagem(anuncio.imagem_url) ?? undefined }}
             style={styles.imagem}
             transition={150}
           />

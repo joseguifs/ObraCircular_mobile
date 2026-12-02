@@ -463,3 +463,16 @@ Rode `python -m alembic upgrade head`:
 - `20261202_0010` cria a tabela `contestacoes`;
 - `20261202_0011` une as duas pontas criadas em paralelo (PIN de entrega e contestação) e permite que um pedido entregue seja reembolsado;
 - `20261202_0012` adiciona os dados do reembolso (`reembolsado_em`, `reembolsado_por`, `reembolso_observacao`) e exige justificativa em contestação aceita, recusada ou resolvida.
+
+### Fotos dos anúncios
+
+O vendedor escolhe até 5 fotos da galeria ao cadastrar o anúncio; a primeira é a capa. O campo de URL da imagem foi removido: `POST /api/v1/anuncios` e `PATCH /api/v1/anuncios/{id}` não aceitam mais `imagem_url`.
+
+- `POST /api/v1/anuncios/{id}/imagens` (multipart) recebe `vendedor_id` e um ou mais `files` (JPG, PNG ou WebP de até 5 MB). Só o vendedor do anúncio pode enviar. Se uma das fotos for inválida, nenhuma é gravada.
+- `GET /api/v1/anuncios/{id}/imagens` lista as fotos, a capa primeiro.
+- Toda foto é regravada em JPEG de até 1600 px. Isso deixa os arquivos leves e remove os dados EXIF, que em fotos de celular costumam trazer a localização GPS.
+- Os arquivos ficam em `backend/storage/` (ignorada pelo Git) e são servidos em `/uploads/...`. A resposta traz o caminho relativo, e o app monta o endereço com `EXPO_PUBLIC_API_URL`.
+- A capa também fica em `imagem_url` na resposta do anúncio. Anúncios antigos com link continuam exibindo a imagem.
+- Variáveis opcionais: `STORAGE_PATH`, `MAX_AD_IMAGES` e `MAX_IMAGE_SIZE_BYTES`, também aceitas com o prefixo `OBRA_CIRCULAR_` da versão web.
+
+A estrutura segue a tabela `anuncio_imagens` da versão web. A migration `20261202_0013` cria essa tabela; rode `python -m alembic upgrade head`.

@@ -1,5 +1,6 @@
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -52,6 +53,12 @@ class Settings(BaseSettings):
     # Dias, contados da confirmação da entrega, em que o comprador pode contestar o pedido.
     contestacao_prazo_dias: int = Field(
         default=7, ge=1, le=90, validation_alias=_env("CONTESTACAO_PRAZO_DIAS")
+    )
+    # Fotos dos anúncios: gravadas em disco e servidas em /uploads (como na versão web).
+    storage_path: Path = Field(default=Path("storage"), validation_alias=_env("STORAGE_PATH"))
+    max_anuncio_imagens: int = Field(default=5, ge=1, le=10, validation_alias=_env("MAX_AD_IMAGES"))
+    max_imagem_bytes: int = Field(
+        default=5 * 1024 * 1024, ge=1024, validation_alias=_env("MAX_IMAGE_SIZE_BYTES")
     )
     mercado_pago_api_url: str = Field(
         default="https://api.mercadopago.com", validation_alias=_env("MERCADO_PAGO_API_URL")

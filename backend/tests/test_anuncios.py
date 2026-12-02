@@ -1,6 +1,12 @@
+import tempfile
 import unittest
 from datetime import datetime, timezone
+from io import BytesIO
+from pathlib import Path
+from unittest.mock import patch
 from uuid import UUID, uuid4
+
+from PIL import Image
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -9,11 +15,26 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.db.session import get_db
+from app.core.config import settings
 from app.models.anuncio import Anuncio
+from app.models.anuncio_imagem import AnuncioImagem
 from app.models.categoria import Categoria
 from app.models.endereco import Endereco
 from app.models.usuario import Usuario
 from app.routes.anuncios import router
+
+
+def foto(formato: str = "JPEG", tamanho: tuple[int, int] = (2400, 1800), exif: bool = False) -> bytes:
+    imagem = Image.new("RGBA" if formato == "PNG" else "RGB", tamanho, (180, 90, 40))
+    saida = BytesIO()
+    if exif:
+        dados_exif = Image.Exif()
+        dados_exif[0x010F] = "Fabricante do telefone"  # Make
+        imagem.save(saida, format=formato, exif=dados_exif)
+    else:
+        imagem.save(saida, format=formato)
+    return saida.getvalue()
+
 
 
 class AnunciosEndpointsTest(unittest.TestCase):
@@ -46,7 +67,12 @@ class AnunciosEndpointsTest(unittest.TestCase):
                 """
             )
         Anuncio.__table__.create(self.engine)
+        AnuncioImagem.__table__.create(self.engine)
         self.db = Session(self.engine)
+
+        self.pasta_fotos = tempfile.TemporaryDirectory()
+        self.armazenamento = patch.object(settings, "storage_path", Path(self.pasta_fotos.name))
+        self.armazenamento.start()
 
         self.vendedor_id = uuid4()
         self.outro_vendedor_id = uuid4()
@@ -119,6 +145,8 @@ class AnunciosEndpointsTest(unittest.TestCase):
         self.client = TestClient(app)
 
     def tearDown(self):
+        self.armazenamento.stop()
+        self.pasta_fotos.cleanup()
         self.client.close()
         self.db.close()
         self.engine.dispose()
@@ -131,7 +159,6 @@ class AnunciosEndpointsTest(unittest.TestCase):
             "vendedor_id": str(self.vendedor_id),
             "endereco_id": str(self.endereco_id),
             "preco": 120,
-            "imagem_url": "https://example.com/piso.jpg",
             "quantidade": 4,
         }
 
@@ -303,6 +330,73 @@ class AnunciosEndpointsTest(unittest.TestCase):
         )
         self.assertEqual(resposta.status_code, 200)
         self.assertEqual(resposta.json(), [])
+
+
+    def enviar(self, anuncio_id, arquivos, vendedor_id=None):
+        return self.client.post(
+            f"/api/v1/anuncios/{anuncio_id}/imagens",
+            data={"vendedor_id": str(vendedor_id or self.vendedor_id)},
+            files=[("files", (nome, conteudo, tipo)) for nome, conteudo, tipo in arquivos],
+        )
+
+    def test_envia_fotos_e_a_primeira_vira_capa(self):
+        anuncio = self.cadastrar()
+        self.assertIsNone(anuncio["imagem_url"])
+
+        resposta = self.enviar(
+            anuncio["id"],
+            [("piso.jpg", foto(exif=True), "image/jpeg"), ("caixa.png", foto("PNG", (800, 600)), "image/png")],
+        )
+        self.assertEqual(resposta.status_code, 201, resposta.text)
+        itens = resposta.json()["items"]
+        self.assertEqual([item["ordem"] for item in itens], [0, 1])
+        self.assertTrue(all(item["url"].startswith(f"/uploads/anuncios/{anuncio['id']}/") for item in itens))
+        self.assertTrue(all(item["mime_type"] == "image/jpeg" for item in itens))
+
+        # A foto é regravada em JPEG de até 1600 px, sem os metadados EXIF do telefone.
+        chave = itens[0]["url"].removeprefix("/uploads/")
+        with Image.open(Path(self.pasta_fotos.name).joinpath(*chave.split("/"))) as gravada:
+            self.assertEqual(gravada.format, "JPEG")
+            self.assertEqual(max(gravada.size), 1600)
+            self.assertEqual(len(gravada.getexif()), 0)
+
+        detalhe = self.client.get(f"/api/v1/anuncios/{anuncio['id']}").json()
+        self.assertEqual(detalhe["imagem_url"], itens[0]["url"])
+
+        listagem = self.client.get(f"/api/v1/anuncios/{anuncio['id']}/imagens")
+        self.assertEqual([item["id"] for item in listagem.json()["items"]], [item["id"] for item in itens])
+
+        # Um novo envio continua a ordem e não troca a capa.
+        mais = self.enviar(anuncio["id"], [("outra.jpg", foto(), "image/jpeg")])
+        self.assertEqual(mais.json()["items"][0]["ordem"], 2)
+        self.assertEqual(self.client.get(f"/api/v1/anuncios/{anuncio['id']}").json()["imagem_url"], itens[0]["url"])
+
+    def test_somente_o_vendedor_envia_fotos(self):
+        anuncio = self.cadastrar()
+        resposta = self.enviar(anuncio["id"], [("piso.jpg", foto(), "image/jpeg")], self.outro_vendedor_id)
+        self.assertEqual(resposta.status_code, 403)
+
+    def test_rejeita_arquivo_que_nao_e_foto_sem_gravar_nada(self):
+        anuncio = self.cadastrar()
+        resposta = self.enviar(
+            anuncio["id"],
+            [("piso.jpg", foto(), "image/jpeg"), ("nota.pdf", b"%PDF-1.4 conteudo", "application/pdf")],
+        )
+        self.assertEqual(resposta.status_code, 400)
+        self.assertEqual(self.client.get(f"/api/v1/anuncios/{anuncio['id']}/imagens").json()["items"], [])
+        self.assertEqual(list(Path(self.pasta_fotos.name).rglob("*.jpg")), [])
+
+    def test_limita_quantidade_de_fotos(self):
+        anuncio = self.cadastrar()
+        arquivos = [(f"{i}.jpg", foto(tamanho=(64, 48)), "image/jpeg") for i in range(settings.max_anuncio_imagens + 1)]
+        resposta = self.enviar(anuncio["id"], arquivos)
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("no máximo", resposta.json()["detail"])
+
+    def test_cadastro_nao_aceita_mais_url_de_imagem(self):
+        dados = self.dados_validos() | {"imagem_url": "https://example.com/piso.jpg"}
+        resposta = self.client.post("/api/v1/anuncios", json=dados)
+        self.assertEqual(resposta.status_code, 422)
 
 
 if __name__ == "__main__":

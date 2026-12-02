@@ -19,8 +19,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CampoFormulario } from "@/components/CampoFormulario";
 import { Marca } from "@/components/Marca";
 import { OpcoesFormulario } from "@/components/OpcoesFormulario";
+import { SeletorFotos } from "@/components/SeletorFotos";
 import { ESTADOS_CONSERVACAO, MODALIDADES_ENTREGA, UNIDADES, formatarQuantidade } from "@/features/anuncios/materiais";
 import { obterIconeCategoria } from "@/features/anuncios/categorias";
+import type { FotoSelecionada } from "@/features/anuncios/fotos";
 import {
   DadosFormularioAnuncio,
   ErrosFormularioAnuncio,
@@ -35,7 +37,7 @@ import {
   normalizarEndereco,
   validarEndereco,
 } from "@/features/anuncios/validacaoEndereco";
-import { cadastrarAnuncio } from "@/services/anuncios";
+import { Anuncio, cadastrarAnuncio, enviarFotosAnuncio } from "@/services/anuncios";
 import { Categoria, listarCategorias } from "@/services/categorias";
 import { ContextoPublicacao, obterContextoPublicacao } from "@/services/contextoPublicacao";
 import { cadastrarEndereco } from "@/services/enderecos";
@@ -48,7 +50,6 @@ const estadoInicial: DadosFormularioAnuncio = {
   categoriaId: "",
   preco: "",
   quantidade: "1",
-  imagemUrl: "",
   unidade: "UNIDADE",
   estadoConservacao: "",
   dimensoes: "",
@@ -78,6 +79,9 @@ export default function NovoAnuncioScreen() {
   const [erroDependencias, setErroDependencias] = useState<string | null>(null);
   const [erroApi, setErroApi] = useState<string | null>(null);
   const [faltaChavePix, setFaltaChavePix] = useState(false);
+  const [fotos, setFotos] = useState<FotoSelecionada[]>([]);
+  // Guardado quando o anúncio foi criado mas as fotos falharam: a nova tentativa só envia as fotos.
+  const [anuncioCriado, setAnuncioCriado] = useState<Anuncio | null>(null);
 
   const conteudoEstreito = width < 560;
   const categoriaSelecionada = categorias.find((categoria) => categoria.id === dados.categoriaId);
@@ -139,8 +143,38 @@ export default function NovoAnuncioScreen() {
     }
   }
 
+  async function concluir(anuncio: Anuncio, vendedorId: string) {
+    if (fotos.length > 0) {
+      try {
+        await enviarFotosAnuncio(anuncio.id, vendedorId, fotos);
+      } catch (error) {
+        setAnuncioCriado(anuncio);
+        const motivo = error instanceof Error ? error.message : "falha no envio.";
+        setErroApi(
+          `O anúncio foi publicado, mas as fotos não foram enviadas: ${motivo} Toque em "Enviar fotos" para tentar de novo ou remova as fotos para concluir sem elas.`,
+        );
+        return;
+      }
+    }
+    router.replace({
+      pathname: "/anuncios/sucesso",
+      params: { id: anuncio.id, titulo: anuncio.titulo },
+    });
+  }
+
   async function enviar() {
     Keyboard.dismiss();
+    if (anuncioCriado && contexto) {
+      setErroApi(null);
+      setEnviando(true);
+      try {
+        await concluir(anuncioCriado, contexto.vendedor.id);
+      } finally {
+        setEnviando(false);
+      }
+      return;
+    }
+
     const novosErros = validarAnuncio(dados);
     const novosErrosEndereco = contexto?.endereco ? {} : validarEndereco(dadosEndereco);
     setErros(novosErros);
@@ -180,10 +214,7 @@ export default function NovoAnuncioScreen() {
         vendedor_id: contexto.vendedor.id,
         endereco_id: endereco.id,
       });
-      router.replace({
-        pathname: "/anuncios/sucesso",
-        params: { id: anuncio.id, titulo: anuncio.titulo },
-      });
+      await concluir(anuncio, contexto.vendedor.id);
     } catch (error) {
       setErroApi(error instanceof Error ? error.message : "Não foi possível cadastrar o anúncio.");
     } finally {
@@ -396,23 +427,7 @@ export default function NovoAnuncioScreen() {
               <OpcoesFormulario rotulo="Unidade de medida" opcoes={UNIDADES} valor={dados.unidade} erro={erros.unidade} disabled={enviando} onChange={(valor) => atualizar("unidade", valor)} />
               <OpcoesFormulario rotulo="Retirada ou entrega" opcoes={MODALIDADES_ENTREGA} valor={dados.modalidadeEntrega} erro={erros.modalidadeEntrega} disabled={enviando} onChange={(valor) => atualizar("modalidadeEntrega", valor)} />
 
-              <CampoFormulario error={erros.imagemUrl} icon="image-outline" label="URL da imagem" optional>
-                <TextInput
-                  accessibilityLabel="Endereço da imagem do anúncio"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  inputMode="url"
-                  keyboardType="url"
-                  maxLength={2048}
-                  onChangeText={(valor) => atualizar("imagemUrl", valor)}
-                  onSubmitEditing={enviar}
-                  placeholder="https://exemplo.com/material.jpg"
-                  placeholderTextColor={cores.textoSuave}
-                  returnKeyType="done"
-                  style={styles.input}
-                  value={dados.imagemUrl}
-                />
-              </CampoFormulario>
+              <SeletorFotos disabled={enviando} fotos={fotos} onChange={setFotos} />
             </View>
 
             {contexto && !contexto.endereco ? (
@@ -586,7 +601,7 @@ export default function NovoAnuncioScreen() {
             ) : null}
 
             <Pressable
-              accessibilityLabel="Publicar anúncio"
+              accessibilityLabel={anuncioCriado ? "Enviar fotos do anúncio" : "Publicar anúncio"}
               accessibilityRole="button"
               disabled={carregandoDados || !contexto || enviando}
               onPress={enviar}
@@ -600,7 +615,9 @@ export default function NovoAnuncioScreen() {
                 <ActivityIndicator color={cores.superficie} />
               ) : (
                 <>
-                  <Text style={styles.submitButtonText}>Publicar anúncio</Text>
+                  <Text style={styles.submitButtonText}>
+                    {anuncioCriado ? (fotos.length > 0 ? "Enviar fotos" : "Concluir sem fotos") : "Publicar anúncio"}
+                  </Text>
                   <Ionicons color={cores.superficie} name="arrow-forward" size={21} />
                 </>
               )}

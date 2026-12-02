@@ -34,6 +34,7 @@ import {
 } from "@/services/admin";
 import { StatusAnuncio } from "@/services/anuncios";
 import { cores, raios } from "@/theme/tokens";
+import { urlDaImagem } from "@/services/api";
 
 const filtrosStatus: { valor: StatusAnuncio | null; rotulo: string }[] = [
   { valor: null, rotulo: "Todos" },
@@ -144,7 +145,7 @@ export default function AnunciosAdminScreen() {
             <CartaoAdmin apagado={Boolean(anuncio.deletado_em)}>
               <View style={styles.linha}>
                 {anuncio.imagem_url ? (
-                  <Image contentFit="cover" source={{ uri: anuncio.imagem_url }} style={styles.imagem} />
+                  <Image contentFit="cover" source={{ uri: urlDaImagem(anuncio.imagem_url) ?? undefined }} style={styles.imagem} />
                 ) : null}
                 <View style={styles.textos}>
                   <Text numberOfLines={2} style={estilosAdmin.titulo}>
