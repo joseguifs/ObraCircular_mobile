@@ -377,6 +377,14 @@ Configuração (`backend/.env`, veja `.env.example`). Os mesmos nomes com prefix
 
 Depois de configurar, aplique a migration com `alembic upgrade head`.
 
+### PIN de entrega
+
+Quando o Pix é aprovado, o pedido recebe um PIN aleatório de 6 dígitos. O comprador vê o PIN em "Meus pedidos" e o informa ao vendedor somente ao receber o material. O vendedor digita o PIN em "Minhas vendas" (no perfil) para confirmar a entrega.
+
+- `GET /api/v1/pedidos/{id}?comprador_id=` devolve `pin_entrega` enquanto o pedido está pago e a entrega não foi confirmada, e `entregue_em` depois da confirmação.
+- `GET /api/v1/vendas?vendedor_id=` lista as vendas pagas do vendedor, com as entregas pendentes primeiro. O PIN nunca é enviado ao vendedor.
+- `POST /api/v1/vendas/{pedido_id}/confirmar-entrega` recebe `{"vendedor_id", "pin"}` e registra a entrega. Após 5 PINs incorretos a validação é bloqueada (`423`) e precisa do suporte.
+
 ### Repasses aos vendedores (painel admin)
 
 O Pix do comprador cai na conta do Mercado Pago da Obra Circular. O repasse ao vendedor é feito manualmente pelo admin, que transfere o valor líquido para a chave Pix do vendedor e depois registra a transferência no painel.
