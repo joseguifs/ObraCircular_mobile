@@ -3,7 +3,9 @@ import { Platform } from "react-native";
 import { ErroApi, requisicaoApi } from "./api";
 import { Anuncio, StatusAnuncio } from "./anuncios";
 import { Categoria } from "./categorias";
+import type { FiltroContestacaoAdmin, StatusReembolso } from "@/features/admin/contestacoes";
 import type { StatusRepasse } from "@/features/admin/repasses";
+import type { MotivoContestacao, StatusContestacao } from "@/features/pagamentos/contestacao";
 import { PerguntaAnuncio } from "./perguntas";
 import { PapelUsuario, StatusUsuario, TipoChavePix, Usuario } from "./usuarios";
 
@@ -69,6 +71,7 @@ export type ResumoAdmin = {
   categorias: { total: number; ativas: number; inativas: number };
   perguntas: { total: number; sem_resposta: number };
   repasses: { pendentes: number; pagos: number; alertas: number; em_contestacao: number };
+  contestacoes: { aguardando_analise: number; reembolsos_pendentes: number };
 };
 
 export type UsuarioAdmin = Usuario & { deletado_em: string | null; total_anuncios: number };
@@ -244,6 +247,58 @@ export function listarRepassesAdmin(filtros: { status?: StatusRepasse | null }) 
 
 export function marcarRepasseComoPago(pedidoId: string, observacao: string | null) {
   return requisicaoAdmin<RepasseAdmin>(`/repasses/${encodeURIComponent(pedidoId)}/pagar`, {
+    method: "POST",
+    body: JSON.stringify({ observacao }),
+  });
+}
+
+/** Contestação vista pelo admin, com o pedido e as duas partes. Valores monetários chegam como texto. */
+export type ContestacaoAdmin = {
+  id: string;
+  pedido_id: string;
+  anuncio_id: string;
+  titulo: string;
+  valor_total: string;
+  pedido_status: string;
+  pedido_pago_em: string | null;
+  pedido_entregue_em: string | null;
+  comprador_id: string;
+  comprador_nome: string;
+  comprador_email: string;
+  comprador_telefone: string | null;
+  vendedor_id: string;
+  vendedor_nome: string;
+  motivo: MotivoContestacao;
+  descricao: string;
+  status: StatusContestacao;
+  criado_em: string;
+  resolucao: string | null;
+  resolvida_por: string | null;
+  resolvida_em: string | null;
+  pagamento_externo_id: string | null;
+  reembolsado_em: string | null;
+  reembolsado_por: string | null;
+  reembolso_observacao: string | null;
+};
+
+export function listarContestacoesAdmin(filtros: { status?: FiltroContestacaoAdmin | null }) {
+  return requisicaoAdmin<ContestacaoAdmin[]>(`/contestacoes${montarConsulta(filtros)}`);
+}
+
+// Aceita (vai para a fila de reembolsos) ou recusa (libera o repasse); a resolução aparece para o comprador.
+export function decidirContestacao(contestacaoId: string, status: "ACEITA" | "RECUSADA", resolucao: string) {
+  return requisicaoAdmin<ContestacaoAdmin>(`/contestacoes/${encodeURIComponent(contestacaoId)}/decisao`, {
+    method: "POST",
+    body: JSON.stringify({ status, resolucao }),
+  });
+}
+
+export function listarReembolsosAdmin(filtros: { status?: StatusReembolso | null }) {
+  return requisicaoAdmin<ContestacaoAdmin[]>(`/reembolsos${montarConsulta(filtros)}`);
+}
+
+export function registrarReembolso(contestacaoId: string, observacao: string | null) {
+  return requisicaoAdmin<ContestacaoAdmin>(`/reembolsos/${encodeURIComponent(contestacaoId)}/registrar`, {
     method: "POST",
     body: JSON.stringify({ observacao }),
   });

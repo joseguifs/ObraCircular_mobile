@@ -67,7 +67,9 @@ class ContestacoesTest(unittest.TestCase):
         self.db.close()
         self.engine.dispose()
 
-    def criar_pedido(self, status="PAGO", pago_ha=timedelta(days=1), comprador_id=None):
+    def criar_pedido(self, status="PAGO", pago_ha=timedelta(days=2), entregue_ha=timedelta(days=1),
+                     comprador_id=None):
+        """Pedido pago; entregue_ha=None cria um pedido ainda não entregue."""
         anuncio_id, pedido_id = uuid4(), uuid4()
         pago_em = self.agora - pago_ha
         self.db.add(Anuncio(
@@ -82,6 +84,7 @@ class ContestacoesTest(unittest.TestCase):
             valor_total=Decimal("300.00"), status=status, criado_em=pago_em, atualizado_em=pago_em,
             expira_em=pago_em + timedelta(minutes=30),
             pago_em=pago_em if status in ("PAGO", "REEMBOLSADO") else None,
+            entregue_em=self.agora - entregue_ha if entregue_ha and status in ("PAGO", "REEMBOLSADO") else None,
         ))
         self.db.commit()
         return pedido_id
@@ -107,6 +110,7 @@ class ContestacoesTest(unittest.TestCase):
         self.assertTrue(antes["pode_contestar"])
         self.assertFalse(antes["contestacao_ativa"])
         prazo = datetime.fromisoformat(antes["prazo_contestacao_em"])
+        # Sete dias contados da entrega, não do pagamento.
         self.assertEqual(prazo, self.agora - timedelta(days=1) + timedelta(days=7))
 
         resposta = self.abrir(pedido_id, descricao="  Parte das telhas chegou quebrada.  ")
@@ -140,6 +144,7 @@ class ContestacoesTest(unittest.TestCase):
         # Depois de encerrada, o comprador pode contestar de novo dentro do prazo.
         contestacao = self.db.query(Contestacao).one()
         contestacao.status = "RECUSADA"
+        contestacao.resolucao = "Fotos não mostram o problema."
         self.db.commit()
         self.assertEqual(self.abrir(pedido_id).status_code, 201)
         self.assertEqual(self.listar(pedido_id).json()["total"], 2)
@@ -166,9 +171,17 @@ class ContestacoesTest(unittest.TestCase):
                 self.assertEqual(self.abrir(pedido_id).status_code, 409)
         self.assertEqual(self.db.query(Contestacao).count(), 0)
 
+    def test_pedido_nao_entregue_pode_ser_contestado_sem_prazo(self):
+        # Ex.: "não recebi o pedido" semanas depois do pagamento, antes do repasse.
+        pedido_id = self.criar_pedido(pago_ha=timedelta(days=30), entregue_ha=None)
+        corpo = self.pedido(pedido_id)
+        self.assertIsNone(corpo["prazo_contestacao_em"])
+        self.assertTrue(corpo["pode_contestar"])
+        self.assertEqual(self.abrir(pedido_id, motivo="PEDIDO_NAO_RECEBIDO").status_code, 201)
+
     def test_prazo_inclui_o_ultimo_instante(self):
-        no_limite = self.criar_pedido(pago_ha=timedelta(days=7))
-        vencido = self.criar_pedido(pago_ha=timedelta(days=7))
+        no_limite = self.criar_pedido(pago_ha=timedelta(days=8), entregue_ha=timedelta(days=7))
+        vencido = self.criar_pedido(pago_ha=timedelta(days=8), entregue_ha=timedelta(days=7))
         with patch("app.services.contestacoes._agora", return_value=self.agora):
             self.assertEqual(self.abrir(no_limite).status_code, 201)
         with patch("app.services.contestacoes._agora", return_value=self.agora + timedelta(seconds=1)):

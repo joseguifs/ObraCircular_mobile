@@ -156,7 +156,10 @@ export default function ContestacoesPedidoScreen() {
             <Text accessibilityRole="header" style={styles.secao}>Abrir contestação</Text>
             <Text style={styles.texto}>
               Conte o que aconteceu com o material. Enquanto a contestação estiver em análise, o valor pago não é
-              repassado ao vendedor.{prazo ? ` Você pode contestar até ${prazo}.` : ""}
+              repassado ao vendedor.
+              {prazo
+                ? ` Você pode contestar até ${prazo}.`
+                : " Depois que a entrega for confirmada com o PIN, você terá alguns dias para contestar."}
             </Text>
 
             <View style={styles.formulario}>

@@ -413,9 +413,6 @@ class PagamentoPixTest(unittest.TestCase):
         ))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     # ------------------------------------------------------ PIN de entrega
 
     def pagar(self):
@@ -480,6 +477,43 @@ if __name__ == "__main__":
         self.assertIsNone(corpo["pin_entrega"])
         self.assertEqual(self.confirmar(pedido_id, pin).status_code, 409)
 
+    def test_pedido_entregue_ainda_pode_ser_reembolsado(self):
+        pedido_id, pagamento_id = self.comprar()
+        self.mudar_status(pagamento_id, "approved")
+        self.webhook(pagamento_id)
+        self.assertEqual(self.confirmar(pedido_id, self.pedido(pedido_id)["pin_entrega"]).status_code, 200)
+
+        self.mudar_status(pagamento_id, "refunded")
+        self.assertEqual(self.webhook(pagamento_id).status_code, 200)
+
+        corpo = self.pedido(pedido_id)
+        self.assertEqual(corpo["status"], "REEMBOLSADO")
+        self.assertIsNotNone(corpo["entregue_em"])
+
+    def test_reembolso_pelo_mercado_pago_conclui_a_contestacao_aceita(self):
+        pedido_id, pagamento_id = self.comprar()
+        self.mudar_status(pagamento_id, "approved")
+        self.webhook(pagamento_id)
+        contestacao = Contestacao(
+            pedido_id=UUID(pedido_id), comprador_id=self.comprador_id, motivo="PEDIDO_NAO_RECEBIDO",
+            descricao="Não recebi.", status="ACEITA", resolucao="Vendedor não entregou.",
+        )
+        self.db.add(contestacao)
+        self.db.commit()
+        vendas = self.client.get("/api/v1/vendas", params={"vendedor_id": str(self.vendedor_id)}).json()
+        self.assertTrue(vendas[0]["contestacao_ativa"])
+
+        # O admin estornou pelo painel do Mercado Pago antes de registrar no app.
+        self.mudar_status(pagamento_id, "refunded")
+        self.webhook(pagamento_id)
+
+        self.db.refresh(contestacao)
+        self.assertEqual(contestacao.status, "RESOLVIDA")
+        self.assertIsNotNone(contestacao.reembolsado_em)
+        self.assertEqual(contestacao.reembolso_observacao, "Reembolso confirmado pelo Mercado Pago.")
+        # Não entregue: o lote volta para a vitrine.
+        self.assertEqual(self.anuncio().status, "ATIVO")
+
     def test_pin_incorreto_conta_tentativas_e_bloqueia(self):
         pedido_id = self.pagar()
         pin = self.pedido(pedido_id)["pin_entrega"]
@@ -508,3 +542,6 @@ if __name__ == "__main__":
         for invalido in ("12345", "abcdef", "1234567", "١٢٣٤٥٦"):
             self.assertEqual(self.confirmar(pedido_id, invalido).status_code, 422)
 
+
+if __name__ == "__main__":
+    unittest.main()

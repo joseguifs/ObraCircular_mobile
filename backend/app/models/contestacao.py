@@ -29,6 +29,12 @@ class Contestacao(Base):
             name="status",
         ),
         CheckConstraint("length(trim(descricao)) BETWEEN 1 AND 5000", name="descricao"),
+        # Resolvida = reembolso concluído; recusada ou aceita exige a justificativa do admin.
+        CheckConstraint("status <> 'RESOLVIDA' OR reembolsado_em IS NOT NULL", name="reembolsado_em"),
+        CheckConstraint(
+            "status NOT IN ('ACEITA', 'RECUSADA', 'RESOLVIDA') OR resolucao IS NOT NULL",
+            name="resolucao",
+        ),
         Index("ix_contestacoes_pedido_id", "pedido_id"),
         Index("ix_contestacoes_comprador_id", "comprador_id"),
         # Uma contestação ativa por pedido, mesmo com aberturas simultâneas.
@@ -66,6 +72,13 @@ class Contestacao(Base):
         ForeignKey("usuarios.id", name="fk_contestacoes_resolvida_por"),
     )
     resolvida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Reembolso ao comprador de uma contestação aceita, feito pelo admin no Mercado Pago.
+    reembolsado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reembolsado_por: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("usuarios.id", name="fk_contestacoes_reembolsado_por"),
+    )
+    reembolso_observacao: Mapped[str | None] = mapped_column(String(255))
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

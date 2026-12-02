@@ -189,6 +189,15 @@ function ItemVenda({
 
       {situacao !== "entregue" ? <Text style={styles.instrucao}>{descricao.descricao}</Text> : null}
 
+      {venda.contestacao_ativa ? (
+        <View accessibilityRole="alert" style={styles.contestacao}>
+          <Ionicons color={cores.erro} name="flag" size={16} />
+          <Text style={styles.contestacaoTexto}>
+            O comprador contestou esta venda. O repasse fica bloqueado até a equipe da Obra Circular analisar o caso.
+          </Text>
+        </View>
+      ) : null}
+
       {situacao === "pendente" ? (
         <View style={styles.validacao}>
           <TextInput
@@ -301,5 +310,14 @@ const styles = StyleSheet.create({
   botaoConfirmarPressionado: { backgroundColor: cores.sucesso },
   desabilitado: { opacity: 0.5 },
   tentativas: { color: cores.textoSuave, fontSize: 12, textAlign: "center" },
+  contestacao: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 12,
+    borderRadius: raios.medio,
+    backgroundColor: cores.erroFundo,
+  },
+  contestacaoTexto: { flex: 1, color: cores.erro, fontSize: 13.5, lineHeight: 19, fontWeight: "600" },
   erro: { marginTop: 6, color: cores.erro, fontSize: 13, lineHeight: 19 },
 });

@@ -218,6 +218,7 @@ class RepassesAdminTest(unittest.TestCase):
         # Encerrada a contestação (ex.: recusada pelo admin), o repasse volta a ser possível.
         contestacao = self.db.scalar(select(Contestacao).where(Contestacao.pedido_id == pedido_id))
         contestacao.status = "RECUSADA"
+        contestacao.resolucao = "Fotos não mostram o problema."
         self.db.commit()
         self.assertFalse(self.client.get(URL, headers=self.cabecalho).json()[0]["contestacao_ativa"])
         self.assertEqual(self.pagar(pedido_id).status_code, 200)

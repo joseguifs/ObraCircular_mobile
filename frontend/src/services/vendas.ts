@@ -14,6 +14,8 @@ export type Venda = {
   pago_em: string | null;
   entregue_em: string | null;
   tentativas_restantes: number;
+  // O comprador contestou a venda: o repasse fica bloqueado até a análise do admin.
+  contestacao_ativa: boolean;
 };
 
 // "Minhas vendas": vendas pagas do usuário, com as entregas pendentes primeiro.

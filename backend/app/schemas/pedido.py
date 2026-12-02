@@ -56,7 +56,7 @@ class PedidoResposta(BaseModel):
     pin_entrega: str | None = None
     entregue_em: datetime | None = None
     pagamento: PagamentoResumo | None = None
-    # Contestação: prazo contado do pagamento; o backend continua validando na abertura.
+    # Contestação: prazo contado da entrega (nulo antes dela); o backend valida na abertura.
     prazo_contestacao_em: datetime | None = None
     contestacao_ativa: bool = False
     pode_contestar: bool = False
@@ -86,3 +86,5 @@ class VendaResposta(BaseModel):
     pago_em: datetime | None
     entregue_em: datetime | None
     tentativas_restantes: int
+    # O comprador contestou a venda: o repasse fica bloqueado até a análise.
+    contestacao_ativa: bool = False

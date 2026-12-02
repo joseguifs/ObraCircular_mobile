@@ -26,7 +26,8 @@ class Pedido(Base):
             name="status",
         ),
         CheckConstraint("tentativas_pin >= 0", name="tentativas_pin"),
-        CheckConstraint("entregue_em IS NULL OR status = 'PAGO'", name="entregue_em"),
+        # Um pedido entregue ainda pode ser reembolsado (ex.: contestação aceita).
+        CheckConstraint("entregue_em IS NULL OR status IN ('PAGO', 'REEMBOLSADO')", name="entregue_em"),
         Index("ix_pedidos_comprador_id", "comprador_id"),
         Index("ix_pedidos_anuncio_id", "anuncio_id"),
         Index(
