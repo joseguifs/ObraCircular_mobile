@@ -41,7 +41,7 @@ class RepassesAdminTest(unittest.TestCase):
             Usuario(id=self.admin_id, nome="Ana Admin", email="admin@example.com",
                     senha_hash=gerar_hash_senha(SENHA), papel="ADMIN", status="ATIVO"),
             Usuario(id=self.vendedor_id, nome="Maria Silva", email="maria@example.com", senha_hash="h",
-                    telefone="+5563999998888", chave_pix="maria@example.com", status="ATIVO"),
+                    telefone="+5563999998888", chave_pix_tipo="EMAIL", chave_pix="maria@example.com", status="ATIVO"),
             Usuario(id=self.comprador_id, nome="João Souza", email="joao@example.com", senha_hash="h",
                     status="ATIVO"),
         ])

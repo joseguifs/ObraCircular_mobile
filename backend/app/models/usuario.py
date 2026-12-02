@@ -25,7 +25,7 @@ class Usuario(Base):
         CheckConstraint("papel IN ('USUARIO', 'ADMIN')", name="papel"),
         CheckConstraint(
             "(chave_pix_tipo IS NULL AND chave_pix IS NULL) OR "
-            "(chave_pix_tipo IN ('EMAIL', 'CPF') AND chave_pix IS NOT NULL)",
+            "(chave_pix_tipo IS NOT NULL AND chave_pix_tipo IN ('EMAIL', 'CPF') AND chave_pix IS NOT NULL)",
             name="chave_pix",
         ),
         Index("ix_usuarios_status", "status"),
