@@ -19,7 +19,7 @@ from app.models.anuncio import Anuncio
 from app.models.pagamento import Pagamento
 from app.models.pedido import Pedido
 from app.models.usuario import Usuario
-from app.routes import pagamentos
+from app.routes import pagamentos, vendas
 
 SEGREDO = "segredo-do-webhook-de-teste"
 
@@ -126,6 +126,7 @@ class PagamentoPixTest(unittest.TestCase):
         app = FastAPI()
         app.include_router(pagamentos.pedidos_router, prefix="/api/v1/pedidos")
         app.include_router(pagamentos.webhooks_router, prefix="/api/v1/webhooks")
+        app.include_router(vendas.router, prefix="/api/v1/vendas")
         app.dependency_overrides[get_db] = lambda: self.db
         self.client = TestClient(app)
 
@@ -399,3 +400,96 @@ class PagamentoPixTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    # ------------------------------------------------------ PIN de entrega
+
+    def pagar(self):
+        pedido_id, pagamento_id = self.comprar()
+        self.mudar_status(pagamento_id, "approved")
+        self.assertEqual(self.webhook(pagamento_id).status_code, 200)
+        return pedido_id
+
+    def confirmar(self, pedido_id, pin, vendedor_id=None):
+        return self.client.post(
+            f"/api/v1/vendas/{pedido_id}/confirmar-entrega",
+            json={"vendedor_id": str(vendedor_id or self.vendedor_id), "pin": pin},
+        )
+
+    def pin_errado(self, pin):
+        return "000000" if pin != "000000" else "111111"
+
+    def test_pagamento_aprovado_gera_pin_de_entrega_para_o_comprador(self):
+        aguardando = self.checkout().json()
+        self.assertIsNone(aguardando["pin_entrega"])
+
+        pedido_id = self.pagar()
+        corpo = self.pedido(pedido_id)
+
+        self.assertEqual(corpo["status"], "PAGO")
+        self.assertRegex(corpo["pin_entrega"], r"^[0-9]{6}$")
+        self.assertIsNone(corpo["entregue_em"])
+
+    def test_pin_nao_muda_quando_o_webhook_se_repete(self):
+        pedido_id, pagamento_id = self.comprar()
+        self.mudar_status(pagamento_id, "approved")
+        self.webhook(pagamento_id)
+        primeiro = self.pedido(pedido_id)["pin_entrega"]
+        self.webhook(pagamento_id)
+
+        self.assertEqual(self.pedido(pedido_id)["pin_entrega"], primeiro)
+
+    def test_vendedor_lista_vendas_sem_ver_o_pin(self):
+        pedido_id = self.pagar()
+
+        resposta = self.client.get("/api/v1/vendas", params={"vendedor_id": str(self.vendedor_id)})
+
+        self.assertEqual(resposta.status_code, 200)
+        vendas = resposta.json()
+        self.assertEqual([v["id"] for v in vendas], [pedido_id])
+        self.assertEqual(vendas[0]["comprador_nome"], "João Souza")
+        self.assertEqual(vendas[0]["tentativas_restantes"], 5)
+        self.assertNotIn("pin_entrega", vendas[0])
+        outro = self.client.get("/api/v1/vendas", params={"vendedor_id": str(self.outro_id)}).json()
+        self.assertEqual(outro, [])
+
+    def test_vendedor_confirma_entrega_com_pin_correto(self):
+        pedido_id = self.pagar()
+        pin = self.pedido(pedido_id)["pin_entrega"]
+
+        resposta = self.confirmar(pedido_id, pin)
+
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertIsNotNone(resposta.json()["entregue_em"])
+        corpo = self.pedido(pedido_id)
+        self.assertIsNotNone(corpo["entregue_em"])
+        self.assertIsNone(corpo["pin_entrega"])
+        self.assertEqual(self.confirmar(pedido_id, pin).status_code, 409)
+
+    def test_pin_incorreto_conta_tentativas_e_bloqueia(self):
+        pedido_id = self.pagar()
+        pin = self.pedido(pedido_id)["pin_entrega"]
+        errado = self.pin_errado(pin)
+
+        for restantes in (4, 3, 2, 1):
+            resposta = self.confirmar(pedido_id, errado)
+            self.assertEqual(resposta.status_code, 400)
+            self.assertIn(str(restantes), resposta.json()["detail"])
+        self.assertEqual(self.confirmar(pedido_id, errado).status_code, 423)
+        # Bloqueado, nem o PIN correto é aceito.
+        self.assertEqual(self.confirmar(pedido_id, pin).status_code, 423)
+        self.assertIsNone(self.pedido(pedido_id)["entregue_em"])
+
+    def test_somente_o_vendedor_do_anuncio_confirma_a_entrega(self):
+        pedido_id = self.pagar()
+        pin = self.pedido(pedido_id)["pin_entrega"]
+
+        self.assertEqual(self.confirmar(pedido_id, pin, vendedor_id=self.comprador_id).status_code, 404)
+        self.assertEqual(self.confirmar(uuid4(), pin).status_code, 404)
+
+    def test_nao_confirma_entrega_de_pedido_nao_pago_e_valida_formato(self):
+        pedido_id, _ = self.comprar()
+
+        self.assertEqual(self.confirmar(pedido_id, "123456").status_code, 409)
+        for invalido in ("12345", "abcdef", "1234567", "١٢٣٤٥٦"):
+            self.assertEqual(self.confirmar(pedido_id, invalido).status_code, 422)
+
