@@ -93,7 +93,7 @@ export default function HomeScreen() {
     <View style={styles.tela}>
       <StatusBar style="light" />
       <SafeAreaView edges={["top"]} style={styles.headerSafe}>
-        <CabecalhoTopo nomeUsuario={nomeExibido} titulo="Obra Circular" usuarioId={usuarioId}>
+        <CabecalhoTopo aoSair={() => router.replace("/login")} nomeUsuario={nomeExibido} titulo="Obra Circular" usuarioId={usuarioId}>
           <View style={styles.saudacaoBloco}>
             <Text style={styles.eyebrow}>Bom te ver de novo</Text>
             <Text style={styles.saudacao}>{nomeExibido ? `Olá, ${nomeExibido.split(" ")[0]}` : "Olá"}</Text>
@@ -137,20 +137,16 @@ export default function HomeScreen() {
 
           <FiltrosVitrine cidades={cidades} erroPreco={erroPreco} filtros={filtros} onChange={atualizarFiltros} />
 
-          <View style={styles.acoesConta}>
-            {ehAdmin ? (
+          {ehAdmin ? (
+            <View style={styles.acoesConta}>
               <Link href="/admin/login" asChild>
                 <Pressable accessibilityRole="link" style={styles.acaoConta}>
                   <Ionicons color={cores.acao} name="shield-checkmark-outline" size={19} />
                   <Text style={styles.acaoContaTexto}>Painel administrativo</Text>
                 </Pressable>
               </Link>
-            ) : null}
-            <Pressable accessibilityRole="button" onPress={() => router.replace("/login")} style={styles.acaoConta}>
-              <Ionicons color={cores.acao} name="log-out-outline" size={19} />
-              <Text style={styles.acaoContaTexto}>Sair</Text>
-            </Pressable>
-          </View>
+            </View>
+          ) : null}
 
           <View style={styles.secaoCabecalho}>
             <Text accessibilityRole="header" style={styles.secaoTitulo}>Materiais disponíveis</Text>
@@ -205,7 +201,7 @@ export default function HomeScreen() {
         </ScrollView>
 
         <SafeAreaView edges={["bottom"]} style={styles.tabBarSafe}>
-          <BarraAbas usuarioId={usuarioId} />
+          <BarraAbas nomeUsuario={nomeExibido} usuarioId={usuarioId} />
         </SafeAreaView>
       </View>
     </View>

@@ -72,15 +72,6 @@ test("informa quando o mínimo supera o máximo e recupera ao corrigir", () => {
   assert.equal(selecionar({ precoMinimo: "50", precoMaximo: "100" }).erroPreco, null);
 });
 
-test("somente doações suspende a faixa de preço e mantém busca e categoria", () => {
-  assert.deepEqual(ids(selecionar({ somenteDoacoes: true, precoMinimo: "100", precoMaximo: "inválido" })), ["doacao"]);
-  assert.equal(selecionar({ somenteDoacoes: true, precoMaximo: "inválido" }).erroPreco, null);
-  assert.deepEqual(ids(selecionar({ somenteDoacoes: true, categoriaId: "hidraulica" })), []);
-  assert.deepEqual(ids(selecionar({ somenteDoacoes: true, busca: "gratuita" })), ["doacao"]);
-  assert.deepEqual(ids(selecionar({ somenteDoacoes: true, busca: "ceramica" })), []);
-  assert.deepEqual(ids(selecionar({ somenteDoacoes: false, precoMinimo: "100" })), ["piso"]);
-});
-
 test("ordena preços numericamente, incluindo doações", () => {
   assert.deepEqual(ids(selecionar({ ordenacao: "menor-preco" })), ["doacao", "torneira", "piso"]);
   assert.deepEqual(ids(selecionar({ ordenacao: "maior-preco" })), ["piso", "torneira", "doacao"]);
@@ -119,7 +110,7 @@ const anunciosComCidade = [
 
 test("seleciona cidade e UF sem confundir cidades homônimas", () => {
   assert.deepEqual(ids(selecionar({ cidade: chaveCidade("Palmas", "TO") }, anunciosComCidade)), ["piso"]);
-  assert.deepEqual(ids(selecionar({ cidade: chaveCidade("Palmas", "PR"), somenteDoacoes: true }, anunciosComCidade)), ["doacao"]);
+  assert.deepEqual(ids(selecionar({ cidade: chaveCidade("Palmas", "PR"), precoMaximo: "0" }, anunciosComCidade)), ["doacao"]);
   assert.deepEqual(ids(selecionar({ cidade: chaveCidade("Palmas", "TO"), categoriaId: "hidraulica" }, anunciosComCidade)), []);
   assert.deepEqual(ids(selecionar({ cidade: chaveCidade("São Luís", "MA"), precoMaximo: "60" }, anunciosComCidade)), ["torneira"]);
   assert.equal(selecionar({}, anunciosComCidade).anuncios.length, 5);

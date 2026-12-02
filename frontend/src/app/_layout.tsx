@@ -21,6 +21,7 @@ export default function RootLayout() {
         <Stack.Screen name="cadastro" options={{ headerShown: false }} />
         <Stack.Screen name="home" options={{ headerShown: false }} />
         <Stack.Screen name="anuncios/novo" options={{ title: "Novo anúncio" }} />
+        <Stack.Screen name="anuncios/meus" options={{ title: "Meus anúncios" }} />
         <Stack.Screen name="anuncios/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="anuncios/sucesso" options={{ headerShown: false }} />
         <Stack.Screen name="usuarios/[id]" options={{ title: "Perfil" }} />

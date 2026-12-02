@@ -6,7 +6,6 @@ export type FiltrosVitrine = {
   cidade: string | null;
   precoMinimo: string;
   precoMaximo: string;
-  somenteDoacoes: boolean;
   ordenacao: OrdenacaoVitrine;
 };
 
@@ -16,7 +15,6 @@ export const FILTROS_INICIAIS: FiltrosVitrine = {
   cidade: null,
   precoMinimo: "",
   precoMaximo: "",
-  somenteDoacoes: false,
   ordenacao: "recentes",
 };
 
@@ -67,8 +65,8 @@ export function filtrarVitrine<T extends AnuncioVitrine>(
   categorias: { id: string; nome: string }[],
   filtros: FiltrosVitrine,
 ): { anuncios: T[]; erroPreco: string | null } {
-  const minimo = filtros.somenteDoacoes ? null : lerCentavos(filtros.precoMinimo);
-  const maximo = filtros.somenteDoacoes ? null : lerCentavos(filtros.precoMaximo);
+  const minimo = lerCentavos(filtros.precoMinimo);
+  const maximo = lerCentavos(filtros.precoMaximo);
   if (Number.isNaN(minimo) || Number.isNaN(maximo)) {
     return { anuncios: [], erroPreco: "Informe preços válidos, como 50 ou 1.234,56." };
   }
@@ -84,7 +82,6 @@ export function filtrarVitrine<T extends AnuncioVitrine>(
     if (filtros.categoriaId && anuncio.categoria_id !== filtros.categoriaId) return false;
     const preco = Math.round(Number(anuncio.preco) * 100);
     if (!Number.isSafeInteger(preco) || preco < 0) return false;
-    if (filtros.somenteDoacoes && preco !== 0) return false;
     if (minimo !== null && preco < minimo) return false;
     if (maximo !== null && preco > maximo) return false;
     return !termo || normalizarBusca(

@@ -82,11 +82,9 @@ e **Preço máximo**. Os limites são inclusivos e opcionais; informe valores em
 como `50`, `50,50` ou `1.234,56`. Faixas invertidas ou valores inválidos exibem um
 erro até serem corrigidos.
 
-**Somente doações** mostra os anúncios com preço zero e suspende a faixa de preço.
-Os valores digitados são preservados e voltam a valer ao desativar a opção.
 Escolha **Mais recentes** (padrão), **Menor preço** ou **Maior preço** para ordenar;
 preços iguais são desempatados pela publicação mais recente. Apenas anúncios
-ativos aparecem. **Limpar filtros** restaura busca, categoria, preços, doações e
+ativos aparecem. **Limpar filtros** restaura busca, categoria, preços e
 ordenação ao estado inicial, inclusive quando a busca não retorna resultados.
 
 Os filtros usam os anúncios já carregados, sem chamadas adicionais à API.
@@ -97,15 +95,14 @@ Para conferir manualmente, abra a home com anúncios ativos de preços diferente
 1. Busque uma palavra da descrição sem acento e selecione sua categoria.
 2. Defina uma faixa de preço e confira os limites e a quantidade de resultados.
 3. Inverta os limites e confira a mensagem de validação; depois corrija-os.
-4. Ative **Somente doações** e confira os itens gratuitos; desative e confira a faixa restaurada.
-5. Alterne a ordenação e use **Limpar filtros** para restaurar a vitrine.
+4. Alterne a ordenação e use **Limpar filtros** para restaurar a vitrine.
 
 ## Cidade e informações dos materiais
 
 Na home, **Cidade dos materiais** abre uma lista pesquisável das cidades/UF com
 anúncios ativos. A seleção usa o endereço vinculado ao anúncio, diferencia cidades
-homônimas em estados diferentes e pode ser combinada com busca, categoria, preço
-e doações. **Todas as cidades** remove apenas a restrição de localização;
+homônimas em estados diferentes e pode ser combinada com busca, categoria e
+preço. **Todas as cidades** remove apenas a restrição de localização;
 **Limpar filtros** restaura todos os filtros. A lista de cidades não desaparece ao
 aplicar outros filtros. Não é necessário conceder acesso ao GPS.
 
@@ -124,7 +121,7 @@ dimensões ausentes e entrega a combinar.
 Para conferir manualmente:
 
 1. Cadastre anúncios em cidades diferentes e abra a seleção de cidade na home.
-2. Selecione uma cidade/UF e combine com categoria, faixa de preço e doações.
+2. Selecione uma cidade/UF e combine com categoria e faixa de preço.
 3. Use **Todas as cidades** e **Limpar filtros**; confira a lista e os contadores.
 4. Publique um material de `12,5 m²`, conservação usada, dimensões e entrega.
 5. Confira quantidade, cidade e demais informações no cartão e no detalhe.
