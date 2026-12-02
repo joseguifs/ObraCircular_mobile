@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link, useLocalSearchParams } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Marca } from "@/components/Marca";
+import { voltarAoInicio } from "@/services/navegacao";
 import { cores, raios } from "@/theme/tokens";
 
 export default function AnuncioPublicadoScreen() {
+  const router = useRouter();
   const { id, titulo } = useLocalSearchParams<{ id?: string; titulo?: string }>();
   const tituloSeguro = typeof titulo === "string" && titulo.trim() ? titulo : "Seu anúncio";
   const idSeguro = typeof id === "string" && id.trim() ? id : null;
@@ -31,11 +33,9 @@ export default function AnuncioPublicadoScreen() {
               Cadastrar outro anúncio
             </Text>
           </Link>
-          <Link href="/" asChild>
-            <Text accessibilityRole="link" style={styles.secondaryLink}>
-              Voltar ao início
-            </Text>
-          </Link>
+          <Text accessibilityRole="link" onPress={() => voltarAoInicio(router)} style={styles.secondaryLink}>
+            Voltar ao início
+          </Text>
         </View>
       </View>
     </SafeAreaView>

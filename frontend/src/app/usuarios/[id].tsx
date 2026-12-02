@@ -30,6 +30,7 @@ import {
 } from "@/features/usuarios/perfil";
 import { obterPerfilUsuario, PerfilUsuario } from "@/services/perfilUsuario";
 import { cores, raios } from "@/theme/tokens";
+import { voltarAoInicio } from "@/services/navegacao";
 
 type EstadoPerfil =
   | { situacao: "carregando" }
@@ -122,16 +123,14 @@ export default function PerfilUsuarioScreen() {
               <Text style={styles.avisoTexto}>
                 Este usuário não existe ou foi removido do ObraCircular. Confira o link recebido.
               </Text>
-              <Link href="/" asChild>
-                <Pressable accessibilityRole="link" style={styles.link}>
-                  {({ pressed }) => (
-                    <View style={[styles.botao, pressed ? styles.botaoPressionado : null]}>
-                      <Ionicons color={cores.superficie} name="home-outline" size={19} />
-                      <Text style={styles.botaoTexto}>Voltar ao início</Text>
-                    </View>
-                  )}
-                </Pressable>
-              </Link>
+              <Pressable accessibilityRole="link" onPress={() => voltarAoInicio(router)} style={styles.link}>
+                {({ pressed }) => (
+                  <View style={[styles.botao, pressed ? styles.botaoPressionado : null]}>
+                    <Ionicons color={cores.superficie} name="home-outline" size={19} />
+                    <Text style={styles.botaoTexto}>Voltar ao início</Text>
+                  </View>
+                )}
+              </Pressable>
             </View>
           ) : estado.situacao === "carregando" ? (
             <View accessibilityLiveRegion="polite" style={styles.aviso}>
@@ -167,27 +166,26 @@ export default function PerfilUsuarioScreen() {
   );
 }
 
-// Com asChild, o Link mescla o style do filho como objeto: estilo em função ou em
-// array é descartado. Por isso o estado pressionado é aplicado nos filhos.
+// Volta à home do usuário logado (a base da pilha), e não ao login.
 function BotaoInicio() {
+  const router = useRouter();
   return (
-    <Link href="/" asChild>
-      <Pressable
-        accessibilityLabel="Ir para a tela inicial"
-        accessibilityRole="link"
-        hitSlop={10}
-        style={styles.botaoInicio}
-      >
-        {({ pressed }) => (
-          <Ionicons
-            color={cores.acao}
-            name="home-outline"
-            size={22}
-            style={pressed ? styles.pressionado : null}
-          />
-        )}
-      </Pressable>
-    </Link>
+    <Pressable
+      accessibilityLabel="Ir para a tela inicial"
+      accessibilityRole="link"
+      hitSlop={10}
+      onPress={() => voltarAoInicio(router)}
+      style={styles.botaoInicio}
+    >
+      {({ pressed }) => (
+        <Ionicons
+          color={cores.acao}
+          name="home-outline"
+          size={22}
+          style={pressed ? styles.pressionado : null}
+        />
+      )}
+    </Pressable>
   );
 }
 

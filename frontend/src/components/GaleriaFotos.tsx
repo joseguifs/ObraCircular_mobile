@@ -2,18 +2,26 @@ import { Image } from "expo-image";
 import { ReactNode, useState } from "react";
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, Text, View } from "react-native";
 
+// Formato recomendado para as fotos dos anúncios na versão web (1200 × 900 px).
+const PROPORCAO = 3 / 4;
+const ALTURA_MAXIMA = 520;
+
 type GaleriaFotosProps = {
   fotos: string[];
-  altura: number;
   titulo: string;
   /** Conteúdo sobreposto à foto (ex.: categoria e status). */
   children?: ReactNode;
 };
 
-/** Fotos do anúncio lado a lado, passando com o dedo; mostra a posição atual. */
-export function GaleriaFotos({ fotos, altura, titulo, children }: GaleriaFotosProps) {
+/**
+ * Fotos do anúncio lado a lado, passando com o dedo; mostra a posição atual.
+ * A foto aparece inteira (sem cortes) num quadro 4:3; o espaço que sobra em fotos
+ * verticais ou muito largas é preenchido pela própria foto desfocada.
+ */
+export function GaleriaFotos({ fotos, titulo, children }: GaleriaFotosProps) {
   const [largura, setLargura] = useState(0);
   const [atual, setAtual] = useState(0);
+  const altura = largura ? Math.min(Math.round(largura * PROPORCAO), ALTURA_MAXIMA) : 0;
 
   function aoRolar(evento: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!largura) return;
@@ -21,7 +29,10 @@ export function GaleriaFotos({ fotos, altura, titulo, children }: GaleriaFotosPr
   }
 
   return (
-    <View onLayout={(evento) => setLargura(evento.nativeEvent.layout.width)} style={[styles.container, { height: altura }]}>
+    <View
+      onLayout={(evento) => setLargura(evento.nativeEvent.layout.width)}
+      style={[styles.container, largura ? { height: altura } : styles.semMedida]}
+    >
       {largura ? (
         <ScrollView
           horizontal
@@ -32,14 +43,24 @@ export function GaleriaFotos({ fotos, altura, titulo, children }: GaleriaFotosPr
           showsHorizontalScrollIndicator={false}
         >
           {fotos.map((url, indice) => (
-            <Image
-              accessibilityLabel={`Foto ${indice + 1} de ${fotos.length} de ${titulo}`}
-              contentFit="cover"
-              key={url}
-              source={{ uri: url }}
-              style={{ width: largura, height: altura }}
-              transition={150}
-            />
+            <View key={url} style={{ width: largura, height: altura }}>
+              <Image
+                accessibilityElementsHidden
+                blurRadius={28}
+                contentFit="cover"
+                importantForAccessibility="no-hide-descendants"
+                source={{ uri: url }}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={styles.veu} />
+              <Image
+                accessibilityLabel={`Foto ${indice + 1} de ${fotos.length} de ${titulo}`}
+                contentFit="contain"
+                source={{ uri: url }}
+                style={StyleSheet.absoluteFill}
+                transition={150}
+              />
+            </View>
           ))}
         </ScrollView>
       ) : null}
@@ -62,6 +83,9 @@ export function GaleriaFotos({ fotos, altura, titulo, children }: GaleriaFotosPr
 
 const styles = StyleSheet.create({
   container: { overflow: "hidden", backgroundColor: "#0C1E36" },
+  // Antes de medir a largura, reserva o espaço do quadro 4:3 para não pular o layout.
+  semMedida: { aspectRatio: 4 / 3, maxHeight: ALTURA_MAXIMA },
+  veu: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(12,30,54,0.35)" },
   sobreposicao: { ...StyleSheet.absoluteFillObject, padding: 16, justifyContent: "space-between" },
   contador: {
     alignSelf: "flex-end",
