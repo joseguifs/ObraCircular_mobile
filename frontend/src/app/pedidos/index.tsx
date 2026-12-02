@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { coresStatusPedido } from "@/features/pagamentos/coresStatus";
-import { descreverStatusPedido, lerParametro, pedidoEmAndamento } from "@/features/pagamentos/pagamento";
+import { descreverEntregaConfirmada, descreverStatusPedido, lerParametro, pedidoEmAndamento } from "@/features/pagamentos/pagamento";
 import { formatarPreco } from "@/features/usuarios/perfil";
 import { listarPedidos, Pedido } from "@/services/pedidos";
 import { cores, raios } from "@/theme/tokens";
@@ -104,11 +104,13 @@ export default function MeusPedidosScreen() {
 }
 
 function ItemPedido({ pedido, aoAbrir }: { pedido: Pedido; aoAbrir: () => void }) {
-  const status = descreverStatusPedido(pedido.status);
+  const status = pedido.entregue_em ? descreverEntregaConfirmada() : descreverStatusPedido(pedido.status);
   const tom = coresStatusPedido[status.tom];
   const detalhe = pedidoEmAndamento(pedido.status)
     ? `Pague até ${formatarDataHora(pedido.expira_em)}`
-    : `Pedido em ${formatarDataHora(pedido.criado_em)}`;
+    : pedido.pin_entrega
+      ? "Toque para ver o PIN de entrega"
+      : `Pedido em ${formatarDataHora(pedido.criado_em)}`;
 
   return (
     <Pressable

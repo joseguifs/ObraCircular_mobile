@@ -245,6 +245,17 @@ function ConteudoPerfil({ perfil }: { perfil: PerfilUsuario }) {
         </Pressable>
       </Link>
 
+      <Link href={{ pathname: "/vendas", params: { usuarioId: usuario.id } }} asChild>
+        <Pressable accessibilityRole="link" style={styles.linkEditar}>
+          {({ pressed }) => (
+            <View style={[styles.botao, styles.botaoSecundario, pressed ? styles.botaoSecundarioPressionado : null]}>
+              <Ionicons color={cores.acao} name="storefront-outline" size={19} />
+              <Text style={[styles.botaoTexto, styles.botaoSecundarioTexto]}>Minhas vendas</Text>
+            </View>
+          )}
+        </Pressable>
+      </Link>
+
       <View style={styles.estatisticas}>
         <Estatistica rotulo="Anúncios" valor={resumo.total} />
         <Estatistica rotulo="Ativos" valor={resumo.ativos} />
