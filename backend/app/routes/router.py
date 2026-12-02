@@ -1,6 +1,17 @@
 from fastapi import APIRouter
 
-from app.routes import admin, anuncio_perguntas, anuncios, auth, categorias, enderecos, health, pagamentos, usuarios
+from app.routes import (
+    admin,
+    anuncio_perguntas,
+    anuncios,
+    auth,
+    categorias,
+    contestacoes,
+    enderecos,
+    health,
+    pagamentos,
+    usuarios,
+)
 
 
 api_router = APIRouter()
@@ -17,4 +28,5 @@ api_router.include_router(
     tags=["Perguntas dos anuncios"],
 )
 api_router.include_router(pagamentos.pedidos_router, prefix="/api/v1/pedidos", tags=["Pedidos"])
+api_router.include_router(contestacoes.router, prefix="/api/v1/pedidos", tags=["Contestacoes"])
 api_router.include_router(pagamentos.webhooks_router, prefix="/api/v1/webhooks", tags=["Webhooks"])

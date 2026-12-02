@@ -139,6 +139,15 @@ export default function RepassesAdminScreen() {
                 </View>
               ) : null}
 
+              {repasse.contestacao_ativa && repasse.status === "PENDENTE" ? (
+                <View style={styles.alerta}>
+                  <Ionicons color={cores.erro} name="flag-outline" size={18} />
+                  <Text style={styles.alertaTexto}>
+                    O comprador abriu uma contestação. Não transfira o valor até a análise ser concluída.
+                  </Text>
+                </View>
+              ) : null}
+
               <Text style={styles.valorLiquido}>{formatarValor(repasse.valor_liquido)}</Text>
               <Text style={estilosAdmin.detalhe}>
                 Venda de {formatarValor(repasse.valor_bruto)} − taxa de {formatarValor(repasse.taxa_marketplace)}
@@ -155,6 +164,7 @@ export default function RepassesAdminScreen() {
                   <Ionicons color={repasse.chave_pix ? cores.acao : cores.textoSuave} name="key-outline" size={16} />
                   {repasse.chave_pix ? (
                     <Text selectable style={styles.chavePixTexto}>
+                      {repasse.chave_pix_tipo === "CPF" ? "CPF " : repasse.chave_pix_tipo === "EMAIL" ? "E-mail " : ""}
                       {repasse.chave_pix}
                     </Text>
                   ) : (

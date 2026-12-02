@@ -38,6 +38,19 @@ test("escolhe a etiqueta conforme a situação do repasse", () => {
   );
 });
 
+test("bloqueia o repasse de pedidos em contestação", () => {
+  const contestado = { ...pendente, contestacao_ativa: true };
+  assert.deepEqual(obterEtiquetaRepasse(contestado), { rotulo: "Em contestação", tom: "alerta" });
+  assert.equal(podeMarcarComoRepassado(contestado), false);
+  assert.equal(
+    somarValorPendente([
+      { ...pendente, valor_liquido: "10.00" },
+      { ...contestado, valor_liquido: "96.00" },
+    ]),
+    10,
+  );
+});
+
 test("só libera o botão para pedido pago, pendente e com chave Pix", () => {
   assert.equal(podeMarcarComoRepassado(pendente), true);
   assert.equal(podeMarcarComoRepassado({ ...pendente, chave_pix: null }), false);

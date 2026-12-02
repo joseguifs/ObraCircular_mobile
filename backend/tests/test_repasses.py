@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -16,6 +16,7 @@ from app.db.session import get_db
 from app.models.anuncio import Anuncio
 from app.models.anuncio_pergunta import AnuncioPergunta
 from app.models.categoria import Categoria
+from app.models.contestacao import Contestacao
 from app.models.pagamento import Pagamento
 from app.models.pedido import Pedido
 from app.models.repasse import Repasse
@@ -32,7 +33,8 @@ class RepassesAdminTest(unittest.TestCase):
     def setUp(self):
         self.engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
         # Categoria e perguntas são consultadas pelo resumo do painel.
-        for modelo in (Usuario, Categoria, Anuncio, AnuncioPergunta, SessaoAdmin, Pedido, Pagamento, Repasse):
+        for modelo in (Usuario, Categoria, Anuncio, AnuncioPergunta, SessaoAdmin, Pedido, Pagamento, Repasse,
+                       Contestacao):
             modelo.__table__.create(self.engine)
         self.db = Session(self.engine, expire_on_commit=False)
 
@@ -155,7 +157,7 @@ class RepassesAdminTest(unittest.TestCase):
         self.assertEqual([item["pedido_id"] for item in pagos], [str(pedido_id)])
 
         resumo = self.client.get("/api/v1/admin/resumo", headers=self.cabecalho).json()["repasses"]
-        self.assertEqual(resumo, {"pendentes": 0, "pagos": 1, "alertas": 0})
+        self.assertEqual(resumo, {"pendentes": 0, "pagos": 1, "alertas": 0, "em_contestacao": 0})
 
     def test_observacao_e_opcional(self):
         resposta = self.pagar(self.criar_pedido())
@@ -195,6 +197,30 @@ class RepassesAdminTest(unittest.TestCase):
         resposta = self.pagar(pedido_id)
         self.assertEqual(resposta.status_code, 409)
         self.assertIn("chave Pix", resposta.json()["detail"])
+
+    def test_contestacao_ativa_bloqueia_o_repasse(self):
+        pedido_id = self.criar_pedido()
+        self.db.add(Contestacao(id=uuid4(), pedido_id=pedido_id, comprador_id=self.comprador_id,
+                                motivo="PEDIDO_NAO_RECEBIDO", descricao="Não recebi o material.", status="ABERTA"))
+        self.db.commit()
+
+        item = self.client.get(URL, headers=self.cabecalho).json()[0]
+        self.assertTrue(item["contestacao_ativa"])
+        self.assertEqual(item["status"], "PENDENTE")
+        resumo = self.client.get("/api/v1/admin/resumo", headers=self.cabecalho).json()["repasses"]
+        self.assertEqual(resumo["em_contestacao"], 1)
+
+        resposta = self.pagar(pedido_id)
+        self.assertEqual(resposta.status_code, 409)
+        self.assertIn("contestou", resposta.json()["detail"])
+        self.assertIsNone(self.db.scalar(select(Repasse).where(Repasse.pedido_id == pedido_id)))
+
+        # Encerrada a contestação (ex.: recusada pelo admin), o repasse volta a ser possível.
+        contestacao = self.db.scalar(select(Contestacao).where(Contestacao.pedido_id == pedido_id))
+        contestacao.status = "RECUSADA"
+        self.db.commit()
+        self.assertFalse(self.client.get(URL, headers=self.cabecalho).json()[0]["contestacao_ativa"])
+        self.assertEqual(self.pagar(pedido_id).status_code, 200)
 
     def test_alerta_quando_pedido_e_reembolsado_apos_repasse(self):
         pedido_id = self.criar_pedido()

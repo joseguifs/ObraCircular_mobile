@@ -5,7 +5,7 @@ import { Anuncio, StatusAnuncio } from "./anuncios";
 import { Categoria } from "./categorias";
 import type { StatusRepasse } from "@/features/admin/repasses";
 import { PerguntaAnuncio } from "./perguntas";
-import { PapelUsuario, StatusUsuario, Usuario } from "./usuarios";
+import { PapelUsuario, StatusUsuario, TipoChavePix, Usuario } from "./usuarios";
 
 const CHAVE_TOKEN = "obracircular.admin.token";
 
@@ -68,7 +68,7 @@ export type ResumoAdmin = {
   anuncios: { total: number; ativos: number; esgotados: number; encerrados: number; excluidos: number };
   categorias: { total: number; ativas: number; inativas: number };
   perguntas: { total: number; sem_resposta: number };
-  repasses: { pendentes: number; pagos: number; alertas: number };
+  repasses: { pendentes: number; pagos: number; alertas: number; em_contestacao: number };
 };
 
 export type UsuarioAdmin = Usuario & { deletado_em: string | null; total_anuncios: number };
@@ -98,6 +98,7 @@ export type RepasseAdmin = {
   vendedor_nome: string;
   vendedor_email: string;
   vendedor_telefone: string | null;
+  chave_pix_tipo: TipoChavePix | null;
   chave_pix: string | null;
   valor_bruto: string;
   taxa_marketplace: string;
@@ -110,6 +111,7 @@ export type RepasseAdmin = {
   observacao: string | null;
   admin_id: string | null;
   alerta_reembolso: boolean;
+  contestacao_ativa: boolean;
 };
 
 export async function entrarComoAdmin(email: string, senha: string): Promise<Usuario> {

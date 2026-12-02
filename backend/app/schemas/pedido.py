@@ -52,3 +52,7 @@ class PedidoResposta(BaseModel):
     # Presente apenas enquanto o pedido aguarda o Pix.
     pix: CobrancaPix | None = None
     pagamento: PagamentoResumo | None = None
+    # Contestação: prazo contado do pagamento; o backend continua validando na abertura.
+    prazo_contestacao_em: datetime | None = None
+    contestacao_ativa: bool = False
+    pode_contestar: bool = False

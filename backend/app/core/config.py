@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     marketplace_fee_percent: Decimal = Field(
         default=Decimal("20"), ge=0, le=100, validation_alias=_env("MARKETPLACE_FEE_PERCENT")
     )
+    # Dias, contados do pagamento, em que o comprador pode abrir uma contestação do pedido.
+    contestacao_prazo_dias: int = Field(
+        default=7, ge=1, le=90, validation_alias=_env("CONTESTACAO_PRAZO_DIAS")
+    )
     mercado_pago_api_url: str = Field(
         default="https://api.mercadopago.com", validation_alias=_env("MERCADO_PAGO_API_URL")
     )
