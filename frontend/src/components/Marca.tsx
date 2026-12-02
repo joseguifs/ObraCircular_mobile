@@ -1,16 +1,17 @@
+import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 
 import { cores } from "@/theme/tokens";
+
+const simbolo = require("../../assets/images/marca-simbolo.png");
 
 export function Marca() {
   return (
     <View accessibilityLabel="ObraCircular" accessible style={styles.container}>
       <View style={styles.simbolo}>
-        <Text style={styles.letra}>C</Text>
+        <Image contentFit="contain" source={simbolo} style={styles.imagem} />
       </View>
-      <Text style={styles.nome}>
-        Obra<Text style={styles.destaque}>Circular</Text>
-      </Text>
+      <Text style={styles.nome}>ObraCircular</Text>
     </View>
   );
 }
@@ -23,9 +24,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: cores.texto,
+    backgroundColor: "#0C1E36",
   },
-  letra: { color: cores.acao, fontSize: 30, lineHeight: 34, fontWeight: "500" },
+  imagem: { width: 33, height: 33 },
   nome: { color: cores.texto, fontSize: 20, fontWeight: "700", letterSpacing: -0.3 },
-  destaque: { color: cores.acao },
 });

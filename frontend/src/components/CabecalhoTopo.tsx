@@ -1,9 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ehIdentificadorValido, obterIniciais } from "@/features/usuarios/perfil";
+
+const simbolo = require("../../assets/images/marca-simbolo.png");
 
 type CabecalhoTopoProps = {
   titulo: string;
@@ -42,9 +45,7 @@ export function CabecalhoTopo({
         ) : null}
 
         <View style={styles.tituloBloco}>
-          <View style={styles.logo}>
-            <Ionicons color="#6FA8E8" name="git-network-outline" size={17} />
-          </View>
+          <Image accessibilityLabel="ObraCircular" contentFit="contain" source={simbolo} style={styles.logo} />
           <Text numberOfLines={1} style={styles.titulo}>
             {titulo}
           </Text>
@@ -91,14 +92,7 @@ const styles = StyleSheet.create({
   },
   linha: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14 },
   tituloBloco: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 9 },
-  logo: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(111,168,232,0.16)",
-  },
+  logo: { width: 26, height: 26 },
   titulo: { flexShrink: 1, color: "#FFFFFF", fontSize: 16, fontWeight: "500" },
   botaoIcone: {
     width: 44,
