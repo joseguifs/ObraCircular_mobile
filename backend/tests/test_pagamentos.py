@@ -413,9 +413,6 @@ class PagamentoPixTest(unittest.TestCase):
         ))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     # ------------------------------------------------------ PIN de entrega
 
     def pagar(self):
@@ -480,6 +477,19 @@ if __name__ == "__main__":
         self.assertIsNone(corpo["pin_entrega"])
         self.assertEqual(self.confirmar(pedido_id, pin).status_code, 409)
 
+    def test_pedido_entregue_ainda_pode_ser_reembolsado(self):
+        pedido_id, pagamento_id = self.comprar()
+        self.mudar_status(pagamento_id, "approved")
+        self.webhook(pagamento_id)
+        self.assertEqual(self.confirmar(pedido_id, self.pedido(pedido_id)["pin_entrega"]).status_code, 200)
+
+        self.mudar_status(pagamento_id, "refunded")
+        self.assertEqual(self.webhook(pagamento_id).status_code, 200)
+
+        corpo = self.pedido(pedido_id)
+        self.assertEqual(corpo["status"], "REEMBOLSADO")
+        self.assertIsNotNone(corpo["entregue_em"])
+
     def test_pin_incorreto_conta_tentativas_e_bloqueia(self):
         pedido_id = self.pagar()
         pin = self.pedido(pedido_id)["pin_entrega"]
@@ -508,3 +518,6 @@ if __name__ == "__main__":
         for invalido in ("12345", "abcdef", "1234567", "١٢٣٤٥٦"):
             self.assertEqual(self.confirmar(pedido_id, invalido).status_code, 422)
 
+
+if __name__ == "__main__":
+    unittest.main()
