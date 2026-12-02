@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CheckoutPixCreate(BaseModel):
@@ -51,8 +51,38 @@ class PedidoResposta(BaseModel):
     cancelado_em: datetime | None
     # Presente apenas enquanto o pedido aguarda o Pix.
     pix: CobrancaPix | None = None
+    # PIN que o comprador informa ao vendedor na entrega; presente apenas enquanto
+    # o pedido está pago e a entrega ainda não foi confirmada.
+    pin_entrega: str | None = None
+    entregue_em: datetime | None = None
     pagamento: PagamentoResumo | None = None
     # Contestação: prazo contado do pagamento; o backend continua validando na abertura.
     prazo_contestacao_em: datetime | None = None
     contestacao_ativa: bool = False
     pode_contestar: bool = False
+
+
+class ConfirmarEntrega(BaseModel):
+    """PIN informado pelo comprador e digitado pelo vendedor no momento da entrega."""
+
+    vendedor_id: UUID
+    pin: str = Field(pattern=r"^[0-9]{6}$")
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class VendaResposta(BaseModel):
+    """Venda paga vista pelo vendedor. Nunca expõe o PIN de entrega."""
+
+    id: UUID
+    anuncio_id: UUID
+    comprador_id: UUID
+    comprador_nome: str
+    titulo: str
+    quantidade: Decimal
+    unidade: str
+    valor_total: Decimal
+    status: str
+    pago_em: datetime | None
+    entregue_em: datetime | None
+    tentativas_restantes: int

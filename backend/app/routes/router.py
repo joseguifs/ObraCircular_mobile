@@ -12,6 +12,7 @@ from app.routes import (
     pagamentos,
     usuarios,
 )
+from app.routes import admin, anuncio_perguntas, anuncios, auth, categorias, enderecos, health, pagamentos, usuarios, vendas
 
 
 api_router = APIRouter()
@@ -29,4 +30,5 @@ api_router.include_router(
 )
 api_router.include_router(pagamentos.pedidos_router, prefix="/api/v1/pedidos", tags=["Pedidos"])
 api_router.include_router(contestacoes.router, prefix="/api/v1/pedidos", tags=["Contestacoes"])
+api_router.include_router(vendas.router, prefix="/api/v1/vendas", tags=["Vendas"])
 api_router.include_router(pagamentos.webhooks_router, prefix="/api/v1/webhooks", tags=["Webhooks"])

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, func, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, String, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +25,8 @@ class Pedido(Base):
             "status IN ('AGUARDANDO_PAGAMENTO', 'PAGO', 'CANCELADO', 'EXPIRADO', 'REEMBOLSADO')",
             name="status",
         ),
+        CheckConstraint("tentativas_pin >= 0", name="tentativas_pin"),
+        CheckConstraint("entregue_em IS NULL OR status = 'PAGO'", name="entregue_em"),
         Index("ix_pedidos_comprador_id", "comprador_id"),
         Index("ix_pedidos_anuncio_id", "anuncio_id"),
         Index(
@@ -69,3 +71,8 @@ class Pedido(Base):
     expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     pago_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # PIN de 6 dígitos gerado quando o Pix é aprovado. O comprador informa ao
+    # vendedor no momento da entrega e o vendedor valida no app.
+    pin_entrega: Mapped[str | None] = mapped_column(String(6))
+    tentativas_pin: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"), default=0)
+    entregue_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
