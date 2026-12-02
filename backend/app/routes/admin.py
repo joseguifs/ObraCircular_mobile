@@ -13,7 +13,15 @@ from app.db.session import get_db
 from app.models.anuncio import Anuncio
 from app.models.anuncio_pergunta import AnuncioPergunta
 from app.models.categoria import Categoria
-from app.models.enums import PapelUsuario, StatusAnuncio, StatusCategoria, StatusRepasse, StatusUsuario
+from app.models.enums import (
+    FiltroContestacaoAdmin,
+    PapelUsuario,
+    StatusAnuncio,
+    StatusCategoria,
+    StatusReembolso,
+    StatusRepasse,
+    StatusUsuario,
+)
 from app.models.sessao_admin import SessaoAdmin
 from app.models.usuario import Usuario
 from app.routes import categorias as rotas_categorias
@@ -22,7 +30,10 @@ from app.schemas.admin import (
     AnuncioAdminAtualizacao,
     AnuncioAdminResposta,
     CategoriaAdminResposta,
+    ContestacaoAdminDecisao,
+    ContestacaoAdminResposta,
     PerguntaAdminResposta,
+    ReembolsoAdminRegistro,
     RepasseAdminPagamento,
     RepasseAdminResposta,
     ResumoAdmin,
@@ -35,6 +46,7 @@ from app.schemas.anuncio_pergunta import AnuncioPerguntaResponse
 from app.schemas.auth import LoginCredenciais
 from app.schemas.categoria import CategoriaCreate, CategoriaResponse, CategoriaUpdate
 from app.schemas.usuario import UsuarioResposta
+from app.services.contestacoes_admin import ContestacaoAdminService
 from app.services.repasses import RepasseService
 
 
@@ -193,6 +205,7 @@ def obter_resumo(_: SessaoAtual, db: DbSession) -> dict:
         },
         "perguntas": {"total": perguntas, "sem_resposta": sem_resposta},
         "repasses": RepasseService(db).resumo(),
+        "contestacoes": ContestacaoAdminService(db).resumo(),
     }
 
 
@@ -613,3 +626,51 @@ def pagar_repasse_admin(
 
     observacao = dados.observacao if dados else None
     return RepasseService(db).marcar_como_pago(pedido_id, sessao.usuario_id, observacao)
+
+
+# ---------------------------------------------------------------------------
+# Contestações e reembolsos
+# ---------------------------------------------------------------------------
+
+
+@router.get("/contestacoes", response_model=list[ContestacaoAdminResposta])
+def listar_contestacoes_admin(
+    _: SessaoAtual,
+    db: DbSession,
+    filtro: Annotated[FiltroContestacaoAdmin | None, Query(alias="status")] = None,
+    limite: int = LIMITE_LISTAGEM,
+) -> list[ContestacaoAdminResposta]:
+    """Contestações dos compradores; AGUARDANDO_ANALISE lista as que ainda esperam decisão."""
+
+    return ContestacaoAdminService(db).listar(filtro, limite)
+
+
+@router.post("/contestacoes/{contestacao_id}/decisao", response_model=ContestacaoAdminResposta)
+def decidir_contestacao_admin(
+    contestacao_id: UUID, dados: ContestacaoAdminDecisao, sessao: SessaoAtual, db: DbSession
+) -> ContestacaoAdminResposta:
+    """Aceita (o pedido entra na fila de reembolsos) ou recusa (o repasse é liberado) a contestação."""
+
+    return ContestacaoAdminService(db).decidir(contestacao_id, dados, sessao.usuario_id)
+
+
+@router.get("/reembolsos", response_model=list[ContestacaoAdminResposta])
+def listar_reembolsos_admin(
+    _: SessaoAtual,
+    db: DbSession,
+    situacao: Annotated[StatusReembolso | None, Query(alias="status")] = None,
+    limite: int = LIMITE_LISTAGEM,
+) -> list[ContestacaoAdminResposta]:
+    """Contestações aceitas a reembolsar (PENDENTE) e já reembolsadas (FEITO)."""
+
+    return ContestacaoAdminService(db).listar_reembolsos(situacao, limite)
+
+
+@router.post("/reembolsos/{contestacao_id}/registrar", response_model=ContestacaoAdminResposta)
+def registrar_reembolso_admin(
+    contestacao_id: UUID, sessao: SessaoAtual, db: DbSession, dados: ReembolsoAdminRegistro | None = None
+) -> ContestacaoAdminResposta:
+    """Registra que o valor já foi devolvido ao comprador pelo Mercado Pago."""
+
+    observacao = dados.observacao if dados else None
+    return ContestacaoAdminService(db).registrar_reembolso(contestacao_id, sessao.usuario_id, observacao)

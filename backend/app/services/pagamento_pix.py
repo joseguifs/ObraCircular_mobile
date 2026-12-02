@@ -28,7 +28,11 @@ from app.models.pagamento import Pagamento
 from app.models.pedido import Pedido
 from app.models.usuario import Usuario
 from app.schemas.pedido import CheckoutPixCreate, CobrancaPix, PagamentoResumo, PedidoResposta
-from app.services.contestacoes import SituacaoContestacao, situacoes_contestacao
+from app.services.contestacoes import (
+    SituacaoContestacao,
+    resolver_contestacao_reembolsada,
+    situacoes_contestacao,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +67,29 @@ def gerar_pin_entrega() -> str:
 
 def _erro(codigo: int, mensagem: str) -> HTTPException:
     return HTTPException(status_code=codigo, detail=mensagem)
+
+
+def marcar_pedido_reembolsado(
+    db: Session,
+    pedido: Pedido,
+    anuncio: Anuncio | None,
+    agora: datetime,
+    *,
+    admin_id: UUID | None = None,
+    observacao: str | None = None,
+) -> None:
+    """Registra a devolução do valor ao comprador; usado pelo webhook e pelo painel admin."""
+    estava_pago = pedido.status == StatusPedido.PAGO
+    pedido.status = StatusPedido.REEMBOLSADO
+    pedido.cancelado_em = pedido.cancelado_em or agora
+    # Só volta à vitrine o lote que não chegou a ser entregue: depois da entrega,
+    # o material está com o comprador.
+    if estava_pago and pedido.entregue_em is None and anuncio is not None and anuncio.deletado_em is None:
+        anuncio.quantidade = pedido.quantidade
+        if anuncio.status == StatusAnuncio.ESGOTADO:
+            anuncio.status = StatusAnuncio.ATIVO
+    # Uma contestação aceita aguardava exatamente este reembolso.
+    resolver_contestacao_reembolsada(db, pedido.id, agora, admin_id=admin_id, observacao=observacao)
 
 
 class PagamentoPixService:
@@ -428,15 +455,8 @@ class PagamentoPixService:
         return False
 
     def _marcar_reembolso(self, pedido: Pedido, pagamento: Pagamento, anuncio: Anuncio | None, agora: datetime) -> None:
-        estava_pago = pedido.status == StatusPedido.PAGO
         pagamento.status = StatusPagamento.REEMBOLSADO
-        pedido.status = StatusPedido.REEMBOLSADO
-        pedido.cancelado_em = pedido.cancelado_em or agora
-        if estava_pago and anuncio is not None and anuncio.deletado_em is None:
-            # Devolve o lote à vitrine.
-            anuncio.quantidade = pedido.quantidade
-            if anuncio.status == StatusAnuncio.ESGOTADO:
-                anuncio.status = StatusAnuncio.ATIVO
+        marcar_pedido_reembolsado(self.db, pedido, anuncio, agora)
 
     def _reembolsar_pagamento_tardio(self, pedido_id: UUID, pagamento_id: UUID, externo_id: str) -> None:
         try:

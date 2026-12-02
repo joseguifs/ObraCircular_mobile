@@ -86,3 +86,5 @@ class VendaResposta(BaseModel):
     pago_em: datetime | None
     entregue_em: datetime | None
     tentativas_restantes: int
+    # O comprador contestou a venda: o repasse fica bloqueado até a análise.
+    contestacao_ativa: bool = False

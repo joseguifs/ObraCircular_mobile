@@ -20,6 +20,7 @@ from app.models.enums import StatusPedido
 from app.models.pedido import Pedido
 from app.models.usuario import Usuario
 from app.schemas.pedido import ConfirmarEntrega, VendaResposta
+from app.services.contestacoes import pedidos_com_contestacao_ativa
 
 MAX_TENTATIVAS_PIN = 5
 MENSAGEM_BLOQUEADO = (
@@ -51,7 +52,8 @@ class EntregaService:
             .order_by(Pedido.entregue_em.is_not(None), Pedido.pago_em.desc(), Pedido.id.desc())
             .execution_options(populate_existing=True)
         ).all()
-        return [self._resposta(pedido, nome) for pedido, nome in linhas]
+        contestadas = pedidos_com_contestacao_ativa(self.db, [pedido.id for pedido, _ in linhas])
+        return [self._resposta(pedido, nome, pedido.id in contestadas) for pedido, nome in linhas]
 
     def confirmar_entrega(self, pedido_id: UUID, dados: ConfirmarEntrega) -> VendaResposta:
         linha = self.db.execute(
@@ -90,10 +92,10 @@ class EntregaService:
         pedido.entregue_em = datetime.now(timezone.utc)
         self.db.commit()
         nome = self.db.scalar(select(Usuario.nome).where(Usuario.id == pedido.comprador_id)) or ""
-        return self._resposta(pedido, nome)
+        return self._resposta(pedido, nome, bool(pedidos_com_contestacao_ativa(self.db, [pedido.id])))
 
     @staticmethod
-    def _resposta(pedido: Pedido, comprador_nome: str) -> VendaResposta:
+    def _resposta(pedido: Pedido, comprador_nome: str, contestacao_ativa: bool = False) -> VendaResposta:
         return VendaResposta(
             id=pedido.id,
             anuncio_id=pedido.anuncio_id,
@@ -107,4 +109,5 @@ class EntregaService:
             pago_em=_com_fuso(pedido.pago_em) if pedido.pago_em else None,
             entregue_em=_com_fuso(pedido.entregue_em) if pedido.entregue_em else None,
             tentativas_restantes=max(MAX_TENTATIVAS_PIN - pedido.tentativas_pin, 0),
+            contestacao_ativa=contestacao_ativa,
         )

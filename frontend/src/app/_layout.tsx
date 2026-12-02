@@ -36,6 +36,8 @@ export default function RootLayout() {
         <Stack.Screen name="admin/categorias" options={{ title: "Categorias" }} />
         <Stack.Screen name="admin/perguntas" options={{ title: "Perguntas" }} />
         <Stack.Screen name="admin/repasses" options={{ title: "Repasses" }} />
+        <Stack.Screen name="admin/contestacoes" options={{ title: "Contestações" }} />
+        <Stack.Screen name="admin/reembolsos" options={{ title: "Reembolsos" }} />
       </Stack>
     </SafeAreaProvider>
   );

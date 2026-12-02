@@ -402,7 +402,7 @@ O Pix do comprador cai na conta do Mercado Pago da Obra Circular. O repasse ao v
 - `GET /api/v1/admin/repasses?status=PENDENTE|PAGO` lista as vendas pagas, das mais antigas para as mais recentes, com vendedor, chave Pix, valor bruto, taxa, valor líquido e o id do pagamento no Mercado Pago para conferência. Pedidos pagos ainda sem repasse aparecem como `PENDENTE`. Pedidos reembolsados, cancelados ou expirados não entram na fila.
 - `POST /api/v1/admin/repasses/{pedido_id}/pagar` registra o repasse como feito, com uma `observacao` opcional (ex.: id do comprovante). Exige pedido pago e chave Pix cadastrada, e não permite registrar o mesmo pedido duas vezes.
 - A taxa da Obra Circular vem de `MARKETPLACE_FEE_PERCENT` (padrão 20%). Os valores ficam gravados no repasse, então mudar a taxa depois não altera o histórico.
-- O repasse fica liberado logo após o pagamento, já que o app ainda não tem confirmação de entrega, exceto quando o comprador abre uma contestação (veja [Contestação de pedidos](#contestação-de-pedidos)).
+- O repasse fica liberado logo após o pagamento, exceto quando o comprador abre uma contestação (veja [Contestação de pedidos](#contestação-de-pedidos)).
 - Se um pedido for reembolsado depois do repasse, ele aparece com `alerta_reembolso: true` e é contado em `repasses.alertas` no resumo do painel, porque o valor já saiu da conta.
 
 Aplique a migration com `alembic upgrade head` para criar a tabela `repasses` e a coluna `usuarios.chave_pix`.
@@ -418,7 +418,7 @@ A restrição `ck_usuarios_chave_pix` também foi corrigida: a anterior aceitava
 
 ### Contestação de pedidos
 
-O comprador pode comunicar um problema com um pedido pago (material não recebido, danificado, diferente do anúncio etc.). As regras seguem a versão web, com uma adaptação: o app ainda não registra a entrega (PIN), então o prazo conta a partir do pagamento.
+O comprador pode comunicar um problema com um pedido pago (material não recebido, danificado, diferente do anúncio etc.). As regras seguem a versão web.
 
 | Método | Rota | Comportamento |
 | --- | --- | --- |
@@ -427,11 +427,33 @@ O comprador pode comunicar um problema com um pedido pago (material não recebid
 
 - Motivos: `PEDIDO_NAO_RECEBIDO`, `PRODUTO_DANIFICADO`, `QUANTIDADE_INCORRETA`, `PRODUTO_DIFERENTE`, `ENTREGA_PARCIAL`, `OUTRO`. A descrição tem de 1 a 5.000 caracteres, sem contar espaços nas pontas. Campos extras retornam 422.
 - Pedido inexistente ou de outro comprador retorna 404. Comprador não `ATIVO` retorna 403.
-- Retornam 409: contestação já em andamento, pedido que não está `PAGO`, valor já repassado ao vendedor e prazo encerrado. O prazo é `pago_em` + `CONTESTACAO_PRAZO_DIAS` (padrão 7), e o último instante ainda é aceito.
+- Retornam 409: contestação já em andamento, pedido que não está `PAGO`, valor já repassado ao vendedor e prazo encerrado. O prazo é `entregue_em` + `CONTESTACAO_PRAZO_DIAS` (padrão 7), contado da confirmação da entrega com o PIN, e o último instante ainda é aceito. Pedido pago ainda não entregue pode ser contestado sem prazo (ex.: "não recebi o pedido"), desde que o valor não tenha sido repassado.
 - Ficam ativas as contestações `ABERTA`, `EM_ANALISE`, `AGUARDANDO_VENDEDOR` e `ACEITA`; só pode haver uma ativa por pedido (índice único parcial no banco, que também cobre aberturas simultâneas).
 - As respostas de pedido trazem `prazo_contestacao_em`, `contestacao_ativa` e `pode_contestar`, usados pelo app para mostrar o atalho.
 - Enquanto houver contestação ativa, o repasse fica bloqueado: o painel mostra o pedido como "Em contestação", `POST /api/v1/admin/repasses/{pedido_id}/pagar` retorna 409 e o resumo conta os casos em `repasses.em_contestacao`. O valor bloqueado não entra no total "a repassar".
 
-No app, o caminho é **Meus pedidos → pedido → Abrir contestação**. Depois de aberta, o atalho vira "Acompanhar contestação" e a lista de pedidos mostra a etiqueta "Em contestação". A análise pelo admin (aceitar com reembolso ou recusar) ainda não existe no app e é o próximo passo; até lá, o status muda direto no banco.
+No app, o caminho é **Meus pedidos → pedido → Abrir contestação**. Depois de aberta, o atalho vira "Acompanhar contestação" e a lista de pedidos mostra a etiqueta "Em contestação". Em **Minhas vendas**, o vendedor vê o aviso de que a venda foi contestada (`contestacao_ativa` em `GET /api/v1/vendas`).
 
-Aplique a migration `20261202_0010` com `python -m alembic upgrade head` para criar a tabela `contestacoes`.
+#### Análise pelo admin e reembolsos
+
+No painel, **Contestações** lista os casos e **Reembolsos** lista o que precisa ser devolvido aos compradores.
+
+| Método | Rota | Comportamento |
+| --- | --- | --- |
+| GET | `/api/v1/admin/contestacoes?status=AGUARDANDO_ANALISE\|ACEITA\|RECUSADA\|RESOLVIDA\|CANCELADA` | Contestações com pedido, comprador, vendedor e id do pagamento no Mercado Pago. `AGUARDANDO_ANALISE` reúne `ABERTA`, `EM_ANALISE` e `AGUARDANDO_VENDEDOR`, das mais antigas para as mais recentes. |
+| POST | `/api/v1/admin/contestacoes/{id}/decisao` | Envia `{"status": "ACEITA" \| "RECUSADA", "resolucao": "..."}` (3 a 2.000 caracteres). A justificativa aparece para o comprador no histórico. Contestação já analisada retorna 409. |
+| GET | `/api/v1/admin/reembolsos?status=PENDENTE\|FEITO` | Contestações aceitas a reembolsar (`PENDENTE`) e já reembolsadas (`FEITO`), com contato do comprador e id do pagamento. |
+| POST | `/api/v1/admin/reembolsos/{id}/registrar` | Registra que o valor já foi devolvido, com `observacao` opcional (ex.: id do estorno). |
+
+- **Recusar** encerra a contestação e libera o repasse ao vendedor.
+- **Aceitar** mantém o repasse bloqueado e coloca o pedido na fila de reembolsos. O admin faz o estorno pelo painel do Mercado Pago e registra aqui: a contestação vira `RESOLVIDA` e o pedido e o pagamento ficam `REEMBOLSADO`. Se o lote não chegou a ser entregue, ele volta para a vitrine; se já foi entregue, o anúncio continua esgotado.
+- Se o Mercado Pago avisar o reembolso antes (webhook ou sincronização do pagamento), a contestação aceita é concluída automaticamente. Aceitar uma contestação de pedido já reembolsado também a conclui na hora.
+- O resumo do painel traz `contestacoes.aguardando_analise` e `contestacoes.reembolsos_pendentes`.
+
+#### Migrations da contestação
+
+Rode `python -m alembic upgrade head`:
+
+- `20261202_0010` cria a tabela `contestacoes`;
+- `20261202_0011` une as duas pontas criadas em paralelo (PIN de entrega e contestação) e permite que um pedido entregue seja reembolsado;
+- `20261202_0012` adiciona os dados do reembolso (`reembolsado_em`, `reembolsado_por`, `reembolso_observacao`) e exige justificativa em contestação aceita, recusada ou resolvida.

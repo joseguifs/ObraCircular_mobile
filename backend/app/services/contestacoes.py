@@ -20,7 +20,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.models.contestacao import Contestacao
-from app.models.enums import STATUS_CONTESTACAO_ATIVA, StatusPedido, StatusRepasse, StatusUsuario
+from app.models.enums import (
+    STATUS_CONTESTACAO_ATIVA,
+    StatusContestacao,
+    StatusPedido,
+    StatusRepasse,
+    StatusUsuario,
+)
 from app.models.pedido import Pedido
 from app.models.repasse import Repasse
 from app.models.usuario import Usuario
@@ -98,6 +104,30 @@ def situacoes_contestacao(
             pode_contestar=dentro_do_prazo(pedido, settings, agora) and not ativa and pedido.id not in repassados,
         )
     return situacoes
+
+
+def resolver_contestacao_reembolsada(
+    db: Session,
+    pedido_id: UUID,
+    agora: datetime,
+    *,
+    admin_id: UUID | None = None,
+    observacao: str | None = None,
+) -> None:
+    """Conclui a contestação aceita do pedido quando o reembolso ao comprador é registrado."""
+    contestacao = db.scalar(
+        select(Contestacao).where(
+            Contestacao.pedido_id == pedido_id, Contestacao.status == StatusContestacao.ACEITA
+        )
+    )
+    if contestacao is None:
+        return
+    contestacao.status = StatusContestacao.RESOLVIDA
+    contestacao.reembolsado_em = agora
+    contestacao.reembolsado_por = admin_id
+    contestacao.reembolso_observacao = observacao or (
+        None if admin_id else "Reembolso confirmado pelo Mercado Pago."
+    )
 
 
 class ContestacaoService:

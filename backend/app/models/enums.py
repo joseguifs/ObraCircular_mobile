@@ -104,6 +104,27 @@ class StatusContestacao(StrEnum):
     RESOLVIDA = "RESOLVIDA"
 
 
+# Ainda sem decisão do admin.
+STATUS_CONTESTACAO_AGUARDANDO_ANALISE = (
+    StatusContestacao.ABERTA,
+    StatusContestacao.EM_ANALISE,
+    StatusContestacao.AGUARDANDO_VENDEDOR,
+)
+
+
+class FiltroContestacaoAdmin(StrEnum):
+    AGUARDANDO_ANALISE = "AGUARDANDO_ANALISE"
+    ACEITA = "ACEITA"
+    RECUSADA = "RECUSADA"
+    RESOLVIDA = "RESOLVIDA"
+    CANCELADA = "CANCELADA"
+
+
+class StatusReembolso(StrEnum):
+    PENDENTE = "PENDENTE"
+    FEITO = "FEITO"
+
+
 # Enquanto uma contestação está ativa, o repasse do pedido fica bloqueado.
 # ACEITA continua ativa até o reembolso ao comprador ser confirmado.
 STATUS_CONTESTACAO_ATIVA = (

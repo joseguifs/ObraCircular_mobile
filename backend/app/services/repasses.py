@@ -37,7 +37,7 @@ def calcular_valores(valor_bruto: Decimal, percentual_taxa: Decimal) -> tuple[De
     return taxa, valor_bruto - taxa
 
 
-def _pagamentos_confirmados():
+def pagamentos_confirmados():
     # Pagamento aprovado no Mercado Pago; após um reembolso ele passa a REEMBOLSADO,
     # mas o id continua útil para o admin conferir o alerta no painel.
     return (
@@ -64,7 +64,7 @@ class RepasseService:
         self.db = db
 
     def _consulta(self) -> Select:
-        pagamentos = _pagamentos_confirmados()
+        pagamentos = pagamentos_confirmados()
         return (
             select(
                 Pedido,

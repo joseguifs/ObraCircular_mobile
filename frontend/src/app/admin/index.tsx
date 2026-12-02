@@ -105,6 +105,20 @@ export default function PainelAdminScreen() {
         { valor: resumo.repasses.alertas, rotulo: "reembolsados após repasse" },
       ],
     },
+    {
+      titulo: "Contestações",
+      icone: "flag-outline",
+      rota: "/admin/contestacoes",
+      principal: { valor: resumo.contestacoes.aguardando_analise, rotulo: "aguardando análise" },
+      detalhes: [],
+    },
+    {
+      titulo: "Reembolsos",
+      icone: "return-down-back-outline",
+      rota: "/admin/reembolsos",
+      principal: { valor: resumo.contestacoes.reembolsos_pendentes, rotulo: "a reembolsar" },
+      detalhes: [],
+    },
   ];
 
   return (

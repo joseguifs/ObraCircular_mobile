@@ -144,6 +144,7 @@ class ContestacoesTest(unittest.TestCase):
         # Depois de encerrada, o comprador pode contestar de novo dentro do prazo.
         contestacao = self.db.query(Contestacao).one()
         contestacao.status = "RECUSADA"
+        contestacao.resolucao = "Fotos não mostram o problema."
         self.db.commit()
         self.assertEqual(self.abrir(pedido_id).status_code, 201)
         self.assertEqual(self.listar(pedido_id).json()["total"], 2)
