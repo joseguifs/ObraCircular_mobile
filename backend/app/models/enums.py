@@ -78,3 +78,6 @@ class MetodoPagamento(StrEnum):
 class TipoChavePix(StrEnum):
     EMAIL = "EMAIL"
     CPF = "CPF"
+class StatusRepasse(StrEnum):
+    PENDENTE = "PENDENTE"
+    PAGO = "PAGO"
