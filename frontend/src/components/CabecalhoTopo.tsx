@@ -14,6 +14,8 @@ type CabecalhoTopoProps = {
   aoVoltar?: () => void;
   usuarioId?: string;
   nomeUsuario?: string;
+  /** Quando informado, mostra o botão de sair da conta no canto do cabeçalho. */
+  aoSair?: () => void;
   children?: ReactNode;
 };
 
@@ -23,6 +25,7 @@ export function CabecalhoTopo({
   aoVoltar,
   usuarioId,
   nomeUsuario,
+  aoSair,
   children,
 }: CabecalhoTopoProps) {
   const idValido = typeof usuarioId === "string" && ehIdentificadorValido(usuarioId);
@@ -51,10 +54,17 @@ export function CabecalhoTopo({
           </Text>
         </View>
 
-        <View accessibilityElementsHidden style={styles.botaoIcone} importantForAccessibility="no-hide-descendants">
-          <Ionicons color="#DCE6F2" name="notifications-outline" size={18} />
-          <View style={styles.pontoNotificacao} />
-        </View>
+        {aoSair ? (
+          <Pressable
+            accessibilityLabel="Sair da conta"
+            accessibilityRole="button"
+            hitSlop={6}
+            onPress={aoSair}
+            style={({ pressed }) => [styles.botaoIcone, pressed ? styles.botaoIconePressionado : null]}
+          >
+            <Ionicons color="#DCE6F2" name="log-out-outline" size={19} />
+          </Pressable>
+        ) : null}
 
         {idValido ? (
           <Link asChild href={{ pathname: "/usuarios/[id]", params: { id: usuarioId } }}>
@@ -105,17 +115,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   botaoIconePressionado: { backgroundColor: "rgba(255,255,255,0.14)" },
-  pontoNotificacao: {
-    position: "absolute",
-    top: 11,
-    right: 12,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#4E9BE8",
-    borderWidth: 1.5,
-    borderColor: "#0C1E36",
-  },
   avatar: {
     width: 44,
     height: 44,
