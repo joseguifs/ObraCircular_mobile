@@ -16,8 +16,10 @@ from app.core.config import Settings
 from app.db.session import get_db
 from app.integrations.mercado_pago import MercadoPagoErro, validar_assinatura_webhook
 from app.models.anuncio import Anuncio
+from app.models.contestacao import Contestacao
 from app.models.pagamento import Pagamento
 from app.models.pedido import Pedido
+from app.models.repasse import Repasse
 from app.models.usuario import Usuario
 from app.routes import pagamentos, vendas
 
@@ -89,7 +91,7 @@ class PagamentoPixTest(unittest.TestCase):
         def registrar_funcoes(conexao, _):
             conexao.create_function("gen_random_uuid", 0, lambda: uuid4().hex)
 
-        for modelo in (Usuario, Anuncio, Pedido, Pagamento):
+        for modelo in (Usuario, Anuncio, Pedido, Pagamento, Repasse, Contestacao):
             modelo.__table__.create(self.engine)
         self.db = Session(self.engine, expire_on_commit=False)
 

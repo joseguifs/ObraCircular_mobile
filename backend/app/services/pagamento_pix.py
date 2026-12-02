@@ -28,6 +28,7 @@ from app.models.pagamento import Pagamento
 from app.models.pedido import Pedido
 from app.models.usuario import Usuario
 from app.schemas.pedido import CheckoutPixCreate, CobrancaPix, PagamentoResumo, PedidoResposta
+from app.services.contestacoes import SituacaoContestacao, situacoes_contestacao
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +251,8 @@ class PagamentoPixService:
             self._cancelar(pedido, agora, status_pedido=StatusPedido.EXPIRADO)
         if vencidos:
             self.db.commit()
-        return [self._resposta(pedido) for pedido in pedidos]
+        situacoes = situacoes_contestacao(self.db, list(pedidos), self.settings)
+        return [self._resposta(pedido, situacoes[pedido.id]) for pedido in pedidos]
 
     def obter_pedido(self, pedido_id: UUID, comprador_id: UUID) -> PedidoResposta:
         pedido = self._pedido_do_comprador(pedido_id, comprador_id)
@@ -570,8 +572,10 @@ class PagamentoPixService:
         else:
             logger.warning("Resposta inválida ao gerar Pix no Mercado Pago: %s", exc)
 
-    def _resposta(self, pedido: Pedido) -> PedidoResposta:
+    def _resposta(self, pedido: Pedido, contestacao: SituacaoContestacao | None = None) -> PedidoResposta:
         pagamento = self._ultimo_pagamento(pedido.id)
+        if contestacao is None:
+            contestacao = situacoes_contestacao(self.db, [pedido], self.settings)[pedido.id]
         pix = None
         if pedido.status == StatusPedido.AGUARDANDO_PAGAMENTO and pagamento and pagamento.qr_code:
             pix = CobrancaPix(
@@ -600,4 +604,7 @@ class PagamentoPixService:
             ),
             entregue_em=_com_fuso(pedido.entregue_em) if pedido.entregue_em else None,
             pagamento=PagamentoResumo.model_validate(pagamento) if pagamento else None,
+            prazo_contestacao_em=contestacao.prazo_em,
+            contestacao_ativa=contestacao.ativa,
+            pode_contestar=contestacao.pode_contestar,
         )

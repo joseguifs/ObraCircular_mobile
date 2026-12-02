@@ -12,18 +12,20 @@ from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.anuncio import Anuncio
-from app.models.enums import StatusPagamento, StatusPedido, StatusRepasse
+from app.models.contestacao import Contestacao
+from app.models.enums import STATUS_CONTESTACAO_ATIVA, StatusPagamento, StatusPedido, StatusRepasse
 from app.models.pagamento import Pagamento
 from app.models.pedido import Pedido
 from app.models.repasse import Repasse
 from app.models.usuario import Usuario
 from app.schemas.admin import RepasseAdminResposta
+from app.services.contestacoes import pedidos_com_contestacao_ativa
 
 CENTAVOS = Decimal("0.01")
 
@@ -50,6 +52,13 @@ def _pagamentos_confirmados():
     )
 
 
+def _contestacao_ativa():
+    return exists().where(
+        Contestacao.pedido_id == Pedido.id,
+        Contestacao.status.in_(STATUS_CONTESTACAO_ATIVA),
+    )
+
+
 class RepasseService:
     def __init__(self, db: Session):
         self.db = db
@@ -63,6 +72,7 @@ class RepasseService:
                 Repasse,
                 pagamentos.c.pagamento_externo_id,
                 pagamentos.c.aprovado_em,
+                _contestacao_ativa().label("contestacao_ativa"),
             )
             .join(Anuncio, Anuncio.id == Pedido.anuncio_id)
             .join(Usuario, Usuario.id == Anuncio.vendedor_id)
@@ -80,6 +90,7 @@ class RepasseService:
         repasse: Repasse | None,
         pagamento_externo_id: str | None,
         aprovado_em: datetime | None,
+        contestacao_ativa: bool = False,
     ) -> RepasseAdminResposta:
         if repasse is not None:
             valor_bruto, taxa, liquido = repasse.valor_bruto, repasse.taxa_marketplace, repasse.valor_liquido
@@ -100,6 +111,7 @@ class RepasseService:
             vendedor_nome=vendedor.nome,
             vendedor_email=vendedor.email,
             vendedor_telefone=vendedor.telefone,
+            chave_pix_tipo=vendedor.chave_pix_tipo,
             chave_pix=vendedor.chave_pix,
             valor_bruto=valor_bruto,
             taxa_marketplace=taxa,
@@ -112,6 +124,7 @@ class RepasseService:
             observacao=repasse.observacao if repasse else None,
             admin_id=repasse.admin_id if repasse else None,
             alerta_reembolso=repassado and pedido.status == StatusPedido.REEMBOLSADO,
+            contestacao_ativa=bool(contestacao_ativa),
         )
 
     def listar(self, situacao: StatusRepasse | None, limite: int) -> list[RepasseAdminResposta]:
@@ -157,13 +170,35 @@ class RepasseService:
             .join(Pedido, Pedido.id == Repasse.pedido_id)
             .where(Repasse.status == StatusRepasse.PAGO, Pedido.status == StatusPedido.REEMBOLSADO)
         )
-        return {"pendentes": pendentes or 0, "pagos": pagos or 0, "alertas": alertas or 0}
+        em_contestacao = self.db.scalar(
+            select(func.count())
+            .select_from(Pedido)
+            .outerjoin(Repasse, Repasse.pedido_id == Pedido.id)
+            .where(
+                Pedido.status == StatusPedido.PAGO,
+                or_(Repasse.id.is_(None), Repasse.status == StatusRepasse.PENDENTE),
+                _contestacao_ativa(),
+            )
+        )
+        return {
+            "pendentes": pendentes or 0,
+            "pagos": pagos or 0,
+            "alertas": alertas or 0,
+            "em_contestacao": em_contestacao or 0,
+        }
 
     def marcar_como_pago(self, pedido_id: UUID, admin_id: UUID, observacao: str | None) -> RepasseAdminResposta:
         """Registra que o admin já transferiu o valor líquido ao vendedor."""
 
-        pedido = self.db.get(Pedido, pedido_id)
+        # Bloqueia o pedido: uma contestação aberta ao mesmo tempo espera esta transação.
+        pedido = self.db.scalar(
+            select(Pedido)
+            .where(Pedido.id == pedido_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         if pedido is None:
+            self.db.rollback()
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido não encontrado.")
 
         repasse = self.db.scalar(select(Repasse).where(Repasse.pedido_id == pedido_id))
@@ -176,6 +211,12 @@ class RepasseService:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Somente pedidos pagos podem ser repassados.",
+            )
+        if pedido_id in pedidos_com_contestacao_ativa(self.db, [pedido_id]):
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="O comprador contestou este pedido. O repasse fica bloqueado até a análise ser concluída.",
             )
 
         vendedor = self.db.scalar(

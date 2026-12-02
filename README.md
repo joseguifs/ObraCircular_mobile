@@ -398,11 +398,40 @@ Quando o Pix é aprovado, o pedido recebe um PIN aleatório de 6 dígitos. O com
 
 O Pix do comprador cai na conta do Mercado Pago da Obra Circular. O repasse ao vendedor é feito manualmente pelo admin, que transfere o valor líquido para a chave Pix do vendedor e depois registra a transferência no painel.
 
-- O vendedor cadastra a chave Pix (CPF, CNPJ, e-mail, telefone ou chave aleatória) em "Editar dados" no perfil, enviada como `chave_pix` em `PATCH /api/v1/usuarios/{id}`. Campo vazio remove a chave.
+- O vendedor cadastra a chave Pix (e-mail ou CPF) em "Editar dados" no perfil, conforme a seção [Chave Pix do vendedor](#chave-pix-do-vendedor). O painel mostra ao admin a chave completa e o tipo.
 - `GET /api/v1/admin/repasses?status=PENDENTE|PAGO` lista as vendas pagas, das mais antigas para as mais recentes, com vendedor, chave Pix, valor bruto, taxa, valor líquido e o id do pagamento no Mercado Pago para conferência. Pedidos pagos ainda sem repasse aparecem como `PENDENTE`. Pedidos reembolsados, cancelados ou expirados não entram na fila.
 - `POST /api/v1/admin/repasses/{pedido_id}/pagar` registra o repasse como feito, com uma `observacao` opcional (ex.: id do comprovante). Exige pedido pago e chave Pix cadastrada, e não permite registrar o mesmo pedido duas vezes.
 - A taxa da Obra Circular vem de `MARKETPLACE_FEE_PERCENT` (padrão 20%). Os valores ficam gravados no repasse, então mudar a taxa depois não altera o histórico.
-- O repasse fica liberado logo após o pagamento, já que o app ainda não tem confirmação de entrega.
+- O repasse fica liberado logo após o pagamento, já que o app ainda não tem confirmação de entrega, exceto quando o comprador abre uma contestação (veja [Contestação de pedidos](#contestação-de-pedidos)).
 - Se um pedido for reembolsado depois do repasse, ele aparece com `alerta_reembolso: true` e é contado em `repasses.alertas` no resumo do painel, porque o valor já saiu da conta.
 
 Aplique a migration com `alembic upgrade head` para criar a tabela `repasses` e a coluna `usuarios.chave_pix`.
+
+#### Migrations da chave Pix (dezembro de 2026)
+
+As features de repasses e de chave Pix do vendedor criaram duas migrations com o mesmo id (`20261124_0008`), o que deixava o Alembic com duas pontas. A da chave Pix passou a ser a `20261124_0009`. Rode `python -m alembic upgrade head` normalmente, de qualquer estado anterior:
+
+- vindo dos repasses: chaves já cadastradas que são e-mail ou CPF válidos recebem o tipo; as demais (telefone, CNPJ, aleatória) são apagadas, e o app pede ao vendedor para cadastrar de novo antes de anunciar;
+- vindo da chave Pix: a tabela `repasses` é criada.
+
+A restrição `ck_usuarios_chave_pix` também foi corrigida: a anterior aceitava chave sem tipo, porque `NULL IN (...)` não reprova uma CHECK.
+
+### Contestação de pedidos
+
+O comprador pode comunicar um problema com um pedido pago (material não recebido, danificado, diferente do anúncio etc.). As regras seguem a versão web, com uma adaptação: o app ainda não registra a entrega (PIN), então o prazo conta a partir do pagamento.
+
+| Método | Rota | Comportamento |
+| --- | --- | --- |
+| POST | `/api/v1/pedidos/{pedido_id}/contestacoes` | Envia `comprador_id`, `motivo` e `descricao` e abre a contestação (201, status `ABERTA`). |
+| GET | `/api/v1/pedidos/{pedido_id}/contestacoes?comprador_id=...` | Histórico do pedido, da mais recente para a mais antiga (`items` e `total`). |
+
+- Motivos: `PEDIDO_NAO_RECEBIDO`, `PRODUTO_DANIFICADO`, `QUANTIDADE_INCORRETA`, `PRODUTO_DIFERENTE`, `ENTREGA_PARCIAL`, `OUTRO`. A descrição tem de 1 a 5.000 caracteres, sem contar espaços nas pontas. Campos extras retornam 422.
+- Pedido inexistente ou de outro comprador retorna 404. Comprador não `ATIVO` retorna 403.
+- Retornam 409: contestação já em andamento, pedido que não está `PAGO`, valor já repassado ao vendedor e prazo encerrado. O prazo é `pago_em` + `CONTESTACAO_PRAZO_DIAS` (padrão 7), e o último instante ainda é aceito.
+- Ficam ativas as contestações `ABERTA`, `EM_ANALISE`, `AGUARDANDO_VENDEDOR` e `ACEITA`; só pode haver uma ativa por pedido (índice único parcial no banco, que também cobre aberturas simultâneas).
+- As respostas de pedido trazem `prazo_contestacao_em`, `contestacao_ativa` e `pode_contestar`, usados pelo app para mostrar o atalho.
+- Enquanto houver contestação ativa, o repasse fica bloqueado: o painel mostra o pedido como "Em contestação", `POST /api/v1/admin/repasses/{pedido_id}/pagar` retorna 409 e o resumo conta os casos em `repasses.em_contestacao`. O valor bloqueado não entra no total "a repassar".
+
+No app, o caminho é **Meus pedidos → pedido → Abrir contestação**. Depois de aberta, o atalho vira "Acompanhar contestação" e a lista de pedidos mostra a etiqueta "Em contestação". A análise pelo admin (aceitar com reembolso ou recusar) ainda não existe no app e é o próximo passo; até lá, o status muda direto no banco.
+
+Aplique a migration `20261202_0010` com `python -m alembic upgrade head` para criar a tabela `contestacoes`.

@@ -17,7 +17,6 @@ export type Usuario = {
   email: string;
   telefone: string | null;
   imagem_url: string | null;
-  chave_pix: string | null;
   status: StatusUsuario;
   papel: PapelUsuario;
   // A API devolve só a chave mascarada; null em contas anteriores à exigência.
@@ -58,7 +57,6 @@ export type AtualizacaoUsuario = Partial<Pick<Usuario, "nome" | "email" | "telef
   chave_pix_tipo?: TipoChavePix;
   chave_pix?: string;
 };
-export type AtualizacaoUsuario = Partial<Pick<Usuario, "nome" | "email" | "telefone" | "imagem_url" | "chave_pix">>;
 
 export function atualizarUsuario(usuarioId: string, dados: AtualizacaoUsuario): Promise<Usuario> {
   return requisicaoApi<Usuario>(`/api/v1/usuarios/${encodeURIComponent(usuarioId)}`, {

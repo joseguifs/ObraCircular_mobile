@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { LinhaInformacao } from "@/components/LinhaInformacao";
 import { formatarQuantidade } from "@/features/anuncios/materiais";
+import { obterAtalhoContestacao } from "@/features/pagamentos/contestacao";
 import type { UnidadeMaterial } from "@/features/anuncios/materiais";
 import {
   descreverEntregaConfirmada,
@@ -65,9 +66,12 @@ export default function PedidoScreen() {
     [pedidoId, usuarioId],
   );
 
-  useEffect(() => {
-    atualizar(false);
-  }, [atualizar]);
+  // Recarrega ao voltar da tela de contestação, para refletir a situação mais recente.
+  useFocusEffect(
+    useCallback(() => {
+      atualizar(false);
+    }, [atualizar]),
+  );
 
   const emAndamento = pedido ? pedidoEmAndamento(pedido.status) : false;
   useEffect(() => {
@@ -104,6 +108,7 @@ export default function PedidoScreen() {
   const status = pedido.entregue_em ? descreverEntregaConfirmada() : descreverStatusPedido(pedido.status);
   const tom = coresStatusPedido[status.tom];
   const pagoEm = pedido.pago_em ? formatarHorario(pedido.pago_em) : null;
+  const atalhoContestacao = obterAtalhoContestacao(pedido);
   const entregueEm = pedido.entregue_em ? formatarHorario(pedido.entregue_em) : null;
 
   return (
@@ -135,6 +140,24 @@ export default function PedidoScreen() {
           <LinhaInformacao icone="receipt-outline" rotulo="Código do pedido" valor={pedido.id} />
         </View>
       </View>
+
+      {atalhoContestacao ? (
+        <Pressable
+          accessibilityHint={atalhoContestacao.dica}
+          accessibilityRole="button"
+          onPress={() =>
+            router.push({ pathname: "/pedidos/[id]/contestacoes", params: { id: pedido.id, usuarioId } })
+          }
+          style={({ pressed }) => [styles.contestacao, pressed ? styles.botaoSecundarioPressionado : null]}
+        >
+          <Ionicons color={cores.acao} name="flag-outline" size={20} />
+          <View style={styles.contestacaoTextos}>
+            <Text style={styles.botaoSecundarioTexto}>{atalhoContestacao.rotulo}</Text>
+            <Text style={styles.contestacaoDica}>{atalhoContestacao.dica}</Text>
+          </View>
+          <Ionicons color={cores.textoSuave} name="chevron-forward" size={18} />
+        </Pressable>
+      ) : null}
 
       {erro ? <Text accessibilityRole="alert" style={styles.erro}>{erro}</Text> : null}
 
@@ -379,6 +402,18 @@ const styles = StyleSheet.create({
   },
   botaoSecundarioPressionado: { backgroundColor: cores.superficieSuave },
   botaoSecundarioTexto: { color: cores.acao, fontSize: 14, fontWeight: "800" },
+  contestacao: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    borderRadius: raios.grande,
+    backgroundColor: cores.superficie,
+  },
+  contestacaoTextos: { flex: 1, gap: 2 },
+  contestacaoDica: { color: cores.textoSecundario, fontSize: 12.5, lineHeight: 18 },
   link: { alignItems: "center", padding: 8 },
   linkTexto: { color: cores.acao, fontSize: 14, fontWeight: "700" },
 });

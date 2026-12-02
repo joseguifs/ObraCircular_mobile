@@ -106,6 +106,7 @@ export default function MeusPedidosScreen() {
 function ItemPedido({ pedido, aoAbrir }: { pedido: Pedido; aoAbrir: () => void }) {
   const status = pedido.entregue_em ? descreverEntregaConfirmada() : descreverStatusPedido(pedido.status);
   const tom = coresStatusPedido[status.tom];
+  const contestada = coresStatusPedido.pendente;
   const detalhe = pedidoEmAndamento(pedido.status)
     ? `Pague até ${formatarDataHora(pedido.expira_em)}`
     : pedido.pin_entrega
@@ -115,7 +116,9 @@ function ItemPedido({ pedido, aoAbrir }: { pedido: Pedido; aoAbrir: () => void }
   return (
     <Pressable
       accessibilityHint="Abre os detalhes do pagamento."
-      accessibilityLabel={`${pedido.titulo}, ${formatarPreco(pedido.valor_total)}, ${status.rotulo}`}
+      accessibilityLabel={`${pedido.titulo}, ${formatarPreco(pedido.valor_total)}, ${status.rotulo}${
+        pedido.contestacao_ativa ? ", em contestação" : ""
+      }`}
       accessibilityRole="button"
       onPress={aoAbrir}
       style={({ pressed }) => [styles.cartao, pressed ? styles.cartaoPressionado : null]}
@@ -124,9 +127,17 @@ function ItemPedido({ pedido, aoAbrir }: { pedido: Pedido; aoAbrir: () => void }
         <Text numberOfLines={2} style={styles.titulo}>{pedido.titulo}</Text>
         <Text style={styles.valor}>{formatarPreco(pedido.valor_total)}</Text>
         <Text style={styles.detalhe}>{detalhe}</Text>
-        <View style={[styles.etiqueta, { backgroundColor: tom.fundo }]}>
-          <Ionicons color={tom.texto} name={tom.icone} size={14} />
-          <Text style={[styles.etiquetaTexto, { color: tom.texto }]}>{status.rotulo}</Text>
+        <View style={styles.etiquetas}>
+          <View style={[styles.etiqueta, { backgroundColor: tom.fundo }]}>
+            <Ionicons color={tom.texto} name={tom.icone} size={14} />
+            <Text style={[styles.etiquetaTexto, { color: tom.texto }]}>{status.rotulo}</Text>
+          </View>
+          {pedido.contestacao_ativa ? (
+            <View style={[styles.etiqueta, { backgroundColor: contestada.fundo }]}>
+              <Ionicons color={contestada.texto} name="flag-outline" size={14} />
+              <Text style={[styles.etiquetaTexto, { color: contestada.texto }]}>Em contestação</Text>
+            </View>
+          ) : null}
         </View>
       </View>
       <Ionicons color={cores.textoSuave} name="chevron-forward" size={18} />
@@ -157,12 +168,12 @@ const styles = StyleSheet.create({
   titulo: { color: cores.texto, fontSize: 15, fontWeight: "700" },
   valor: { color: cores.texto, fontSize: 18, fontWeight: "800" },
   detalhe: { color: cores.textoSecundario, fontSize: 12.5, fontWeight: "600" },
+  etiquetas: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
   etiqueta: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 5,
-    marginTop: 4,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: raios.pill,

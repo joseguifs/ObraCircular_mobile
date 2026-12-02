@@ -14,6 +14,7 @@ from app.db.session import get_db
 from app.models.anuncio import Anuncio
 from app.models.anuncio_pergunta import AnuncioPergunta
 from app.models.categoria import Categoria
+from app.models.contestacao import Contestacao
 from app.models.endereco import Endereco
 from app.models.pagamento import Pagamento
 from app.models.pedido import Pedido
@@ -58,7 +59,7 @@ class AdminEndpointsTest(unittest.TestCase):
         Anuncio.__table__.create(self.engine)
         SessaoAdmin.__table__.create(self.engine)
         AnuncioPergunta.__table__.create(self.engine)
-        for modelo in (Pedido, Pagamento, Repasse):
+        for modelo in (Pedido, Pagamento, Repasse, Contestacao):
             modelo.__table__.create(self.engine)
         self.db = Session(self.engine)
 
@@ -173,7 +174,7 @@ class AdminEndpointsTest(unittest.TestCase):
         self.assertEqual(resumo["anuncios"]["ativos"], 1)
         self.assertEqual(resumo["categorias"]["ativas"], 2)
         self.assertEqual(resumo["perguntas"], {"total": 2, "sem_resposta": 1})
-        self.assertEqual(resumo["repasses"], {"pendentes": 0, "pagos": 0, "alertas": 0})
+        self.assertEqual(resumo["repasses"], {"pendentes": 0, "pagos": 0, "alertas": 0, "em_contestacao": 0})
 
     def test_gestao_de_usuarios(self):
         cabecalho = self.entrar()

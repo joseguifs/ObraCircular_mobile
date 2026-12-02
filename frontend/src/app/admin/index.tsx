@@ -101,6 +101,7 @@ export default function PainelAdminScreen() {
       principal: { valor: resumo.repasses.pendentes, rotulo: "a repassar" },
       detalhes: [
         { valor: resumo.repasses.pagos, rotulo: "repassados" },
+        { valor: resumo.repasses.em_contestacao, rotulo: "em contestação" },
         { valor: resumo.repasses.alertas, rotulo: "reembolsados após repasse" },
       ],
     },

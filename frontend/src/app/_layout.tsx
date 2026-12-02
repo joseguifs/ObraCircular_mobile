@@ -27,6 +27,7 @@ export default function RootLayout() {
         <Stack.Screen name="enderecos/novo" options={{ title: "Novo endereço" }} />
         <Stack.Screen name="pedidos/index" options={{ title: "Meus pedidos" }} />
         <Stack.Screen name="pedidos/[id]" options={{ title: "Pagamento com Pix" }} />
+        <Stack.Screen name="pedidos/[id]/contestacoes" options={{ title: "Contestação" }} />
         <Stack.Screen name="vendas/index" options={{ title: "Minhas vendas" }} />
         <Stack.Screen name="admin/login" options={{ headerShown: false }} />
         <Stack.Screen name="admin/index" options={{ title: "Painel administrativo" }} />

@@ -7,6 +7,8 @@ type RepasseResumido = {
   pedido_status: string;
   chave_pix: string | null;
   alerta_reembolso: boolean;
+  // O comprador contestou o pedido: o repasse fica bloqueado até a análise.
+  contestacao_ativa?: boolean;
 };
 
 const formatadorMoeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -31,19 +33,25 @@ export function obterEtiquetaRepasse(repasse: RepasseResumido): { rotulo: string
   // O valor já saiu da conta e o comprador recebeu o dinheiro de volta.
   if (repasse.alerta_reembolso) return { rotulo: "Reembolsado após repasse", tom: "erro" };
   if (repasse.status === "PAGO") return { rotulo: "Repassado", tom: "sucesso" };
+  if (repasse.contestacao_ativa) return { rotulo: "Em contestação", tom: "alerta" };
   if (!repasse.chave_pix) return { rotulo: "Sem chave Pix", tom: "alerta" };
   return { rotulo: "A repassar", tom: "neutro" };
 }
 
-/** Mesmas regras do backend: pedido pago, ainda não repassado e com chave Pix cadastrada. */
+/** Mesmas regras do backend: pedido pago, ainda não repassado, sem contestação ativa e com chave Pix. */
 export function podeMarcarComoRepassado(repasse: RepasseResumido) {
-  return repasse.status === "PENDENTE" && repasse.pedido_status === "PAGO" && Boolean(repasse.chave_pix);
+  return (
+    repasse.status === "PENDENTE" &&
+    repasse.pedido_status === "PAGO" &&
+    !repasse.contestacao_ativa &&
+    Boolean(repasse.chave_pix)
+  );
 }
 
-/** Soma em centavos para evitar erros de arredondamento com valores decimais. */
+/** Soma em centavos para evitar erros de arredondamento; contestados ficam de fora até a análise. */
 export function somarValorPendente(repasses: (RepasseResumido & { valor_liquido: string })[]) {
   const centavos = repasses
-    .filter((repasse) => repasse.status === "PENDENTE")
+    .filter((repasse) => repasse.status === "PENDENTE" && !repasse.contestacao_ativa)
     .reduce((total, repasse) => total + Math.round(Number(repasse.valor_liquido) * 100), 0);
   return centavos / 100;
 }

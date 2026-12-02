@@ -12,7 +12,11 @@ depends_on = None
 def upgrade() -> None:
     # Destino das transferências feitas pelo admin; e-mail é o tipo de chave mais longo (77).
     op.add_column("usuarios", sa.Column("chave_pix", sa.String(77), nullable=True))
+    criar_tabela_repasses()
 
+
+def criar_tabela_repasses() -> None:
+    # Também usada pela 20261124_0009 nos bancos que receberam a outra migration 0008.
     op.create_table(
         "repasses",
         sa.Column("id", postgresql.UUID(as_uuid=True), server_default=sa.text("gen_random_uuid()"), nullable=False),

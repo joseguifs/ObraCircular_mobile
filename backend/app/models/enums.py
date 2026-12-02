@@ -78,6 +78,37 @@ class MetodoPagamento(StrEnum):
 class TipoChavePix(StrEnum):
     EMAIL = "EMAIL"
     CPF = "CPF"
+
+
 class StatusRepasse(StrEnum):
     PENDENTE = "PENDENTE"
     PAGO = "PAGO"
+
+
+class MotivoContestacao(StrEnum):
+    PEDIDO_NAO_RECEBIDO = "PEDIDO_NAO_RECEBIDO"
+    PRODUTO_DANIFICADO = "PRODUTO_DANIFICADO"
+    QUANTIDADE_INCORRETA = "QUANTIDADE_INCORRETA"
+    PRODUTO_DIFERENTE = "PRODUTO_DIFERENTE"
+    ENTREGA_PARCIAL = "ENTREGA_PARCIAL"
+    OUTRO = "OUTRO"
+
+
+class StatusContestacao(StrEnum):
+    ABERTA = "ABERTA"
+    EM_ANALISE = "EM_ANALISE"
+    AGUARDANDO_VENDEDOR = "AGUARDANDO_VENDEDOR"
+    ACEITA = "ACEITA"
+    RECUSADA = "RECUSADA"
+    CANCELADA = "CANCELADA"
+    RESOLVIDA = "RESOLVIDA"
+
+
+# Enquanto uma contestação está ativa, o repasse do pedido fica bloqueado.
+# ACEITA continua ativa até o reembolso ao comprador ser confirmado.
+STATUS_CONTESTACAO_ATIVA = (
+    StatusContestacao.ABERTA,
+    StatusContestacao.EM_ANALISE,
+    StatusContestacao.AGUARDANDO_VENDEDOR,
+    StatusContestacao.ACEITA,
+)

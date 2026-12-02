@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.enums import PapelUsuario, StatusAnuncio, StatusPedido, StatusRepasse, StatusUsuario
+from app.models.enums import PapelUsuario, StatusAnuncio, StatusPedido, StatusRepasse, StatusUsuario, TipoChavePix
 from app.schemas.anuncio import AnuncioResponse
 from app.schemas.anuncio_pergunta import AnuncioPerguntaResponse
 from app.schemas.categoria import CategoriaResponse
@@ -51,6 +51,8 @@ class ResumoRepasses(BaseModel):
     pagos: int
     # Repasses já feitos cujo pedido foi reembolsado depois.
     alertas: int
+    # Pendentes bloqueados por contestação do comprador.
+    em_contestacao: int = 0
 
 
 class ResumoAdmin(BaseModel):
@@ -118,6 +120,8 @@ class RepasseAdminResposta(BaseModel):
     vendedor_nome: str
     vendedor_email: str
     vendedor_telefone: str | None
+    # Chave completa: o admin precisa dela para transferir.
+    chave_pix_tipo: TipoChavePix | None
     chave_pix: str | None
     valor_bruto: Decimal
     taxa_marketplace: Decimal
@@ -134,6 +138,8 @@ class RepasseAdminResposta(BaseModel):
     admin_id: uuid.UUID | None
     # O valor já saiu da conta, mas o pedido foi reembolsado ao comprador depois.
     alerta_reembolso: bool
+    # O comprador contestou o pedido: o repasse fica bloqueado até a análise.
+    contestacao_ativa: bool = False
 
 
 class RepasseAdminPagamento(BaseModel):

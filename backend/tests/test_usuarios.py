@@ -4,6 +4,7 @@ from uuid import uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -71,21 +72,6 @@ class UsuariosEndpointsTest(unittest.TestCase):
         resposta = self.client.patch(self.url, json={"email": "OUTRO@example.com"})
         self.assertEqual(resposta.status_code, 409)
         self.assertEqual(self.client.get(self.url).json()["email"], "maria@example.com")
-
-    def test_chave_pix_cadastro_e_remocao(self):
-        resposta = self.client.patch(self.url, json={"chave_pix": "  maria@example.com  "})
-        self.assertEqual(resposta.status_code, 200, resposta.text)
-        self.assertEqual(resposta.json()["chave_pix"], "maria@example.com")
-        self.assertEqual(self.client.get(self.url).json()["chave_pix"], "maria@example.com")
-
-        # Campo vazio remove a chave cadastrada.
-        self.assertIsNone(self.client.patch(self.url, json={"chave_pix": "  "}).json()["chave_pix"])
-        self.assertIsNone(self.db.get(Usuario, self.usuario_id).chave_pix)
-
-    def test_chave_pix_invalida(self):
-        for chave in ("chave com espaco", "a" * 78, 123):
-            with self.subTest(chave=chave):
-                self.assertEqual(self.client.patch(self.url, json={"chave_pix": chave}).status_code, 422)
 
     def test_campos_invalidos(self):
         for dados in ({"nome": None}, {"email": None}, {"senha": None},
@@ -169,6 +155,14 @@ class UsuariosEndpointsTest(unittest.TestCase):
         for dados in invalidos:
             with self.subTest(dados=dados):
                 self.assertEqual(self.client.patch(self.url, json=dados).status_code, 422)
+
+    def test_banco_recusa_chave_pix_sem_tipo(self):
+        # NULL IN (...) não reprova uma CHECK: a restrição precisa exigir o tipo explicitamente.
+        usuario = self.db.get(Usuario, self.usuario_id)
+        usuario.chave_pix = "maria@example.com"
+        with self.assertRaises(IntegrityError):
+            self.db.commit()
+        self.db.rollback()
 
     def test_cadastro_sem_chave_pix_e_chave_opcional(self):
         sem_chave = self.client.post("/api/v1/usuarios", json={
