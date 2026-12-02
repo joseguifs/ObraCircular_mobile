@@ -28,6 +28,11 @@ api_router.include_router(
     prefix="/api/v1/anuncios",
     tags=["Perguntas dos anuncios"],
 )
+api_router.include_router(
+    anuncio_perguntas.usuario_router,
+    prefix="/api/v1/usuarios",
+    tags=["Perguntas dos anuncios"],
+)
 api_router.include_router(pagamentos.pedidos_router, prefix="/api/v1/pedidos", tags=["Pedidos"])
 api_router.include_router(contestacoes.router, prefix="/api/v1/pedidos", tags=["Contestacoes"])
 api_router.include_router(vendas.router, prefix="/api/v1/vendas", tags=["Vendas"])

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.enums import StatusAnuncio
 
 PERGUNTA_MIN = 3
 PERGUNTA_MAX = 500
@@ -44,6 +47,31 @@ class AnuncioPerguntaResponse(BaseModel):
 
 class AnuncioPerguntaListResponse(BaseModel):
     items: list[AnuncioPerguntaResponse]
+    total: int
+    offset: int
+    limit: int
+
+
+class TipoPerguntaUsuario(StrEnum):
+    """Recorte da listagem de perguntas do usuário, como na versão web."""
+
+    FEITAS = "FEITAS"
+    RECEBIDAS = "RECEBIDAS"
+
+
+class AnuncioResumoPergunta(BaseModel):
+    id: UUID
+    titulo: str
+    status: StatusAnuncio
+    imagem_capa_url: str | None
+
+
+class PerguntaUsuarioResponse(AnuncioPerguntaResponse):
+    anuncio: AnuncioResumoPergunta
+
+
+class PerguntaUsuarioListResponse(BaseModel):
+    items: list[PerguntaUsuarioResponse]
     total: int
     offset: int
     limit: int

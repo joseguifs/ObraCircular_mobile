@@ -29,6 +29,7 @@ export default function RootLayout() {
         <Stack.Screen name="pedidos/[id]" options={{ title: "Pagamento com Pix" }} />
         <Stack.Screen name="pedidos/[id]/contestacoes" options={{ title: "Contestação" }} />
         <Stack.Screen name="vendas/index" options={{ title: "Minhas vendas" }} />
+        <Stack.Screen name="perguntas/index" options={{ title: "Minhas perguntas" }} />
         <Stack.Screen name="admin/login" options={{ headerShown: false }} />
         <Stack.Screen name="admin/index" options={{ title: "Painel administrativo" }} />
         <Stack.Screen name="admin/usuarios" options={{ title: "Usuários" }} />

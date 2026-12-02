@@ -343,6 +343,12 @@ A listagem é pública e retorna `items`, `total`, `offset` e `limit` (`limit` v
 - Anúncios `ATIVO` e `ESGOTADO` recebem perguntas. Anúncios `ENCERRADO` retornam 400, e anúncios inexistentes ou excluídos retornam 404.
 - Cada pergunta aceita uma única resposta. Uma segunda resposta retorna 409, e uma pergunta de outro anúncio retorna 404.
 
+#### Minhas perguntas
+
+`GET /api/v1/usuarios/{usuario_id}/perguntas?tipo=FEITAS|RECEBIDAS&offset=0&limit=20` lista, como na versão web, as perguntas feitas pelo usuário (`FEITAS`) ou recebidas nos anúncios dele (`RECEBIDAS`), da mais recente para a mais antiga. Cada item traz a pergunta e um resumo do anúncio (`id`, `titulo`, `status`, `imagem_capa_url`). Perguntas de anúncios excluídos ou encerrados ficam de fora. Sem `tipo` ou com `limit` acima de 50 a resposta é 422; usuário inexistente retorna 404.
+
+No app, o caminho é **Perfil → Minhas perguntas**. A aba "Recebidas" mostra o selo "Aguardando sua resposta" e permite responder ali mesmo; "Feitas" mostra a resposta do vendedor. Tocar no título abre o anúncio, e "Carregar mais" busca a próxima página.
+
 A tabela `anuncio_perguntas` é criada pela migration `20261027_0004`. Depois de atualizar o código, rode `python -m alembic upgrade head`.
 
 Execute os testes dos endpoints com o ambiente virtual ativado, a partir de `backend`:

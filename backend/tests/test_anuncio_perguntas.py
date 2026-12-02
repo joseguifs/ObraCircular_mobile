@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -13,7 +13,7 @@ from app.db.session import get_db
 from app.models.anuncio import Anuncio
 from app.models.anuncio_pergunta import AnuncioPergunta
 from app.models.usuario import Usuario
-from app.routes.anuncio_perguntas import router
+from app.routes.anuncio_perguntas import router, usuario_router
 
 
 class AnuncioPerguntasEndpointsTest(unittest.TestCase):
@@ -50,6 +50,7 @@ class AnuncioPerguntasEndpointsTest(unittest.TestCase):
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v1/anuncios")
+        app.include_router(usuario_router, prefix="/api/v1/usuarios")
         app.dependency_overrides[get_db] = lambda: self.db
         self.client = TestClient(app)
 
@@ -204,6 +205,52 @@ class AnuncioPerguntasEndpointsTest(unittest.TestCase):
         )
         self.assertEqual(resposta.status_code, 422)
 
+    def minhas(self, usuario_id, tipo, **params):
+        return self.client.get(f"/api/v1/usuarios/{usuario_id}/perguntas", params={"tipo": tipo, **params})
+
+    def test_lista_perguntas_feitas_e_recebidas_com_o_anuncio(self):
+        primeira = self.perguntar("Aceita retirar no sábado?").json()
+        segunda = self.perguntar("O piso tem garantia?").json()
+        self.responder(primeira["id"])
+        # Datas distintas: o SQLite grava criado_em com precisão de segundos.
+        self.db.get(AnuncioPergunta, UUID(primeira["id"])).criado_em = datetime.now(timezone.utc) - timedelta(hours=1)
+        self.db.commit()
+
+        feitas = self.minhas(self.comprador_id, "FEITAS")
+        self.assertEqual(feitas.status_code, 200, feitas.text)
+        corpo = feitas.json()
+        self.assertEqual(corpo["total"], 2)
+        self.assertEqual([item["id"] for item in corpo["items"]], [segunda["id"], primeira["id"]])
+        self.assertEqual(
+            corpo["items"][0]["anuncio"],
+            {"id": str(self.anuncio_id), "titulo": "Sobras de piso cerâmico", "status": "ATIVO", "imagem_capa_url": None},
+        )
+        self.assertEqual(corpo["items"][1]["resposta"], "Sim, ainda tenho quatro caixas.")
+
+        recebidas = self.minhas(self.vendedor_id, "RECEBIDAS").json()
+        self.assertEqual(recebidas["total"], 2)
+        self.assertEqual(self.minhas(self.vendedor_id, "FEITAS").json()["total"], 0)
+        self.assertEqual(self.minhas(self.comprador_id, "RECEBIDAS").json()["total"], 0)
+
+    def test_minhas_perguntas_pagina_e_ignora_anuncios_indisponiveis(self):
+        for numero in range(3):
+            self.assertEqual(self.perguntar(f"Pergunta número {numero}?").status_code, 201)
+        agora = datetime.now(timezone.utc)
+        for anuncio_id in (self.encerrado_id, self.excluido_id):
+            self.db.add(AnuncioPergunta(id=uuid4(), anuncio_id=anuncio_id, autor_id=self.comprador_id,
+                                        pergunta="Ainda disponível?", criado_em=agora + timedelta(minutes=1)))
+        self.db.commit()
+
+        pagina = self.minhas(self.comprador_id, "FEITAS", offset=1, limit=1).json()
+        self.assertEqual((pagina["total"], pagina["offset"], pagina["limit"]), (3, 1, 1))
+        self.assertEqual(len(pagina["items"]), 1)
+        self.assertEqual(self.minhas(self.vendedor_id, "RECEBIDAS").json()["total"], 3)
+
+    def test_minhas_perguntas_valida_parametros(self):
+        self.assertEqual(self.client.get(f"/api/v1/usuarios/{self.comprador_id}/perguntas").status_code, 422)
+        self.assertEqual(self.minhas(self.comprador_id, "TODAS").status_code, 422)
+        self.assertEqual(self.minhas(self.comprador_id, "FEITAS", limit=51).status_code, 422)
+        self.assertEqual(self.minhas(uuid4(), "FEITAS").status_code, 404)
 
 if __name__ == "__main__":
     unittest.main()
