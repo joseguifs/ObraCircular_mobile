@@ -1,3 +1,5 @@
+import type { TipoPerguntaUsuario } from "@/features/perguntas/minhas";
+
 import { requisicaoApi } from "./api";
 
 export type PerguntaAnuncio = {
@@ -51,5 +53,34 @@ export function responderPergunta(
       method: "POST",
       body: JSON.stringify({ vendedor_id: vendedorId, resposta }),
     },
+  );
+}
+
+export type { TipoPerguntaUsuario };
+
+export type PerguntaUsuario = PerguntaAnuncio & {
+  anuncio: { id: string; titulo: string; status: string; imagem_capa_url: string | null };
+};
+
+export type ListaPerguntasUsuario = {
+  items: PerguntaUsuario[];
+  total: number;
+  offset: number;
+  limit: number;
+};
+
+// "Minhas perguntas": feitas pelo usuário ou recebidas nos anúncios dele.
+export function listarPerguntasDoUsuario(
+  usuarioId: string,
+  tipo: TipoPerguntaUsuario,
+  paginacao: { offset?: number; limit?: number } = {},
+): Promise<ListaPerguntasUsuario> {
+  const parametros = new URLSearchParams({
+    tipo,
+    offset: String(paginacao.offset ?? 0),
+    limit: String(paginacao.limit ?? 20),
+  });
+  return requisicaoApi<ListaPerguntasUsuario>(
+    `/api/v1/usuarios/${encodeURIComponent(usuarioId)}/perguntas?${parametros}`,
   );
 }
