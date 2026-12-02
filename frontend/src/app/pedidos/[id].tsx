@@ -9,6 +9,7 @@ import { LinhaInformacao } from "@/components/LinhaInformacao";
 import { formatarQuantidade } from "@/features/anuncios/materiais";
 import type { UnidadeMaterial } from "@/features/anuncios/materiais";
 import {
+  descreverEntregaConfirmada,
   descreverStatusPedido,
   formatarTempoRestante,
   lerParametro,
@@ -17,6 +18,7 @@ import {
 } from "@/features/pagamentos/pagamento";
 import { coresStatusPedido } from "@/features/pagamentos/coresStatus";
 import { formatarPreco } from "@/features/usuarios/perfil";
+import { formatarPin } from "@/features/vendas/entrega";
 import { CobrancaPix, obterPedido, Pedido, sincronizarPedido } from "@/services/pedidos";
 import { cores, raios } from "@/theme/tokens";
 
@@ -99,9 +101,10 @@ export default function PedidoScreen() {
     );
   }
 
-  const status = descreverStatusPedido(pedido.status);
+  const status = pedido.entregue_em ? descreverEntregaConfirmada() : descreverStatusPedido(pedido.status);
   const tom = coresStatusPedido[status.tom];
   const pagoEm = pedido.pago_em ? formatarHorario(pedido.pago_em) : null;
+  const entregueEm = pedido.entregue_em ? formatarHorario(pedido.entregue_em) : null;
 
   return (
     <ScrollView contentContainerStyle={styles.conteudo}>
@@ -115,6 +118,8 @@ export default function PedidoScreen() {
         <PainelPix pix={pedido.pix} valor={pedido.valor_total} aoVencer={() => atualizar(true)} />
       ) : null}
 
+      {pedido.pin_entrega ? <PainelPinEntrega pin={pedido.pin_entrega} /> : null}
+
       <View style={styles.cartao}>
         <Text style={styles.titulo}>{pedido.titulo}</Text>
         <Text style={styles.valor}>{formatarPreco(pedido.valor_total)}</Text>
@@ -126,6 +131,7 @@ export default function PedidoScreen() {
           />
           <LinhaInformacao icone="qr-code-outline" rotulo="Forma de pagamento" valor="Pix" />
           {pagoEm ? <LinhaInformacao icone="checkmark-done-outline" rotulo="Pago em" valor={pagoEm} /> : null}
+          {entregueEm ? <LinhaInformacao icone="cube" rotulo="Entregue em" valor={entregueEm} /> : null}
           <LinhaInformacao icone="receipt-outline" rotulo="Código do pedido" valor={pedido.id} />
         </View>
       </View>
@@ -156,6 +162,31 @@ export default function PedidoScreen() {
         <Text style={styles.linkTexto}>Voltar ao anúncio</Text>
       </Pressable>
     </ScrollView>
+  );
+}
+
+function PainelPinEntrega({ pin }: { pin: string }) {
+  return (
+    <View style={styles.pin}>
+      <View style={styles.pinCabecalho}>
+        <Ionicons color={cores.destaque} name="key-outline" size={20} />
+        <Text accessibilityRole="header" style={styles.pinTitulo}>PIN de entrega</Text>
+      </View>
+      <Text
+        accessibilityLabel={`PIN de entrega: ${pin.split("").join(" ")}`}
+        selectable
+        style={styles.pinCodigo}
+      >
+        {formatarPin(pin)}
+      </Text>
+      <Text style={styles.pinTexto}>
+        Informe este código ao vendedor somente quando receber o material. Ele confirma a entrega no app com o PIN.
+      </Text>
+      <View style={styles.pinAviso}>
+        <Ionicons color="#8A5A00" name="shield-checkmark-outline" size={16} />
+        <Text style={styles.pinAvisoTexto}>Não compartilhe o PIN antes de conferir o material.</Text>
+      </View>
+    </View>
   );
 }
 
@@ -262,6 +293,35 @@ const styles = StyleSheet.create({
     borderRadius: raios.grande,
     backgroundColor: cores.superficie,
   },
+  pin: {
+    alignItems: "center",
+    gap: 10,
+    padding: 18,
+    borderWidth: 2,
+    borderColor: cores.destaque,
+    borderRadius: raios.grande,
+    backgroundColor: cores.superficie,
+  },
+  pinCabecalho: { flexDirection: "row", alignItems: "center", gap: 8 },
+  pinTitulo: { color: cores.texto, fontSize: 16, fontWeight: "800" },
+  pinCodigo: {
+    color: cores.texto,
+    fontSize: 38,
+    fontWeight: "800",
+    letterSpacing: 6,
+    fontVariant: ["tabular-nums"],
+  },
+  pinTexto: { color: cores.textoSecundario, fontSize: 13.5, lineHeight: 20, textAlign: "center" },
+  pinAviso: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: raios.pill,
+    backgroundColor: "#FFF7E6",
+  },
+  pinAvisoTexto: { color: "#8A5A00", fontSize: 12.5, fontWeight: "700" },
   pixTitulo: { color: cores.texto, fontSize: 17, fontWeight: "800", textAlign: "center" },
   pixTexto: { color: cores.textoSecundario, fontSize: 13.5, lineHeight: 20, textAlign: "center" },
   qrCode: { width: 220, height: 220, alignSelf: "center" },

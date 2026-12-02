@@ -32,6 +32,10 @@ export type Pedido = {
   cancelado_em: string | null;
   // Presente enquanto o pedido aguarda o Pix.
   pix: CobrancaPix | null;
+  // PIN que o comprador informa ao vendedor na entrega; presente enquanto o pedido
+  // está pago e a entrega ainda não foi confirmada.
+  pin_entrega: string | null;
+  entregue_em: string | null;
   pagamento: PagamentoResumo | null;
 };
 

@@ -8,6 +8,7 @@ sempre consultando o pagamento na API do Mercado Pago.
 from __future__ import annotations
 
 import logging
+import secrets
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
@@ -36,6 +37,7 @@ CAMINHO_WEBHOOK = "/api/v1/webhooks/mercado-pago"
 MINUTOS_MINIMOS_PIX = 31
 STATUS_FINAIS_PAGAMENTO = {StatusPagamento.APROVADO, StatusPagamento.REEMBOLSADO}
 STATUS_INUTILIZAVEIS = STATUS_FINAIS_PAGAMENTO | {StatusPagamento.CANCELADO, StatusPagamento.RECUSADO}
+DIGITOS_PIN_ENTREGA = 6
 MENSAGEM_RESERVADO = "Outro comprador está finalizando o pagamento deste anúncio. Tente novamente mais tarde."
 
 
@@ -51,6 +53,11 @@ def _com_fuso(valor: datetime) -> datetime:
 def _data_mp(valor: datetime) -> str:
     # Formato documentado: yyyy-MM-ddTHH:mm:ss.SSS±hh:mm
     return valor.astimezone(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def gerar_pin_entrega() -> str:
+    """PIN numérico aleatório (criptograficamente seguro) que o comprador apresenta na entrega."""
+    return f"{secrets.randbelow(10**DIGITOS_PIN_ENTREGA):0{DIGITOS_PIN_ENTREGA}d}"
 
 
 def _erro(codigo: int, mensagem: str) -> HTTPException:
@@ -410,6 +417,9 @@ class PagamentoPixService:
         pedido.status = StatusPedido.PAGO
         pedido.pago_em = agora
         pedido.cancelado_em = None
+        # Gerado uma única vez: o comprador mostra o PIN e o vendedor o valida na entrega.
+        pedido.pin_entrega = pedido.pin_entrega or gerar_pin_entrega()
+        pedido.tentativas_pin = 0
         # O preço anunciado corresponde ao lote inteiro: a compra esgota o anúncio.
         anuncio.quantidade = Decimal("0")
         anuncio.status = StatusAnuncio.ESGOTADO
@@ -584,5 +594,10 @@ class PagamentoPixService:
             pago_em=_com_fuso(pedido.pago_em) if pedido.pago_em else None,
             cancelado_em=_com_fuso(pedido.cancelado_em) if pedido.cancelado_em else None,
             pix=pix,
+            # Somente o comprador recebe o PIN, e apenas enquanto a entrega não foi confirmada.
+            pin_entrega=(
+                pedido.pin_entrega if pedido.status == StatusPedido.PAGO and pedido.entregue_em is None else None
+            ),
+            entregue_em=_com_fuso(pedido.entregue_em) if pedido.entregue_em else None,
             pagamento=PagamentoResumo.model_validate(pagamento) if pagamento else None,
         )

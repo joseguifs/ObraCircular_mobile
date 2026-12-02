@@ -37,7 +37,7 @@ export function descreverStatusPedido(status: string): { rotulo: string; descric
     case "PAGO":
       return {
         rotulo: "Pagamento confirmado",
-        descricao: "Recebemos o seu Pix. Combine a retirada ou entrega com o vendedor.",
+        descricao: "Recebemos o seu Pix. Combine a retirada ou entrega e mostre o PIN de entrega ao vendedor.",
         tom: "sucesso",
       };
     case "EXPIRADO":
@@ -61,6 +61,15 @@ export function descreverStatusPedido(status: string): { rotulo: string; descric
     default:
       return { rotulo: "Status desconhecido", descricao: "Atualize para consultar o pedido novamente.", tom: "neutro" };
   }
+}
+
+// Pedido pago cuja entrega o vendedor já confirmou com o PIN.
+export function descreverEntregaConfirmada(): { rotulo: string; descricao: string; tom: TomStatus } {
+  return {
+    rotulo: "Pedido entregue",
+    descricao: "O vendedor confirmou a entrega com o seu PIN. Obrigado por reaproveitar materiais!",
+    tom: "sucesso",
+  };
 }
 
 export function pedidoEmAndamento(status: string): boolean {
