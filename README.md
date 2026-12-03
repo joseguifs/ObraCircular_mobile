@@ -1,10 +1,19 @@
+# ObraCircular Mobile
+
+Versão mobile do **ObraCircular**, marketplace de compra, venda e reaproveitamento de materiais excedentes de obras e reformas.
+
+O app leva para o celular os fluxos da [versão web do ObraCircular](https://github.com/joseguifs/obraCircular): vitrine de materiais, anúncios com fotos, perguntas ao vendedor, compra com Pix, confirmação de entrega, contestação de pedidos e painel administrativo.
+
+## Apresentação
+
+A apresentação do projeto está em [docs/apresentacao/apresentacao.pdf](docs/apresentacao/apresentacao.pdf).
+
 ## Instituição
 
 **Universidade Federal do Tocantins (UFT)**  
 Curso: Ciência da Computação  
 Disciplina: Desenvolvimento web mobile — 2026.2  
 Professor: Dr. Jackson Gomes de Souza
-
 
 ## Equipe
 
@@ -17,187 +26,150 @@ Professor: Dr. Jackson Gomes de Souza
 
 ## Sobre o projeto
 
-O **ObraCircular** é uma plataforma digital voltada à divulgação de materiais excedentes de obras e reformas.
+Construções e reformas costumam deixar sobras que ainda podem ser usadas, como pisos, telhas, tijolos, tubos, portas, janelas e peças elétricas e hidráulicas. Muitas ficam guardadas por tempo indeterminado ou são descartadas, enquanto outras pessoas procuram exatamente esses materiais, em pequenas quantidades ou em modelos que já saíram de linha.
 
-A solução conecta pessoas, profissionais, lojas e construtoras que possuem materiais sem uso a compradores que procuram produtos em pequenas quantidades ou por preços mais acessíveis.
+Hoje essa negociação acontece de forma informal, em grupos de mensagens e redes sociais, com pouca visibilidade, informações incompletas e dificuldade para comparar preço e localização. O ObraCircular reúne essas ofertas em um ambiente especializado e cuida do pagamento e da entrega entre comprador e vendedor.
 
-O projeto será validado inicialmente em **Palmas, Tocantins**, mas foi pensado para funcionar em outras cidades brasileiras.
-
-## Contexto
-
-Construções e reformas frequentemente deixam materiais que ainda podem ser utilizados, como pisos, telhas, tijolos, tubos, portas, janelas, peças elétricas e hidráulicas. Em muitos casos, esses itens permanecem armazenados por tempo indeterminado ou são descartados.
-
-Ao mesmo tempo, outras pessoas precisam comprar exatamente esses materiais, às vezes em quantidades pequenas ou em modelos que já não são encontrados nas lojas.
-
-Em Palmas, a construção civil está entre os setores de maior expansão. Segundo o Observatório Econômico da Prefeitura, **807 novas empresas ligadas ao setor foram abertas entre janeiro e maio de 2026**, incluindo negócios de alvenaria, pintura, instalações elétricas e serviços especializados.
-
-O ObraCircular nasce para aproximar esses dois lados e transformar excedentes em novas oportunidades de economia.
-
-## Problema
-
-Atualmente, a negociação de sobras de materiais costuma acontecer de forma informal, por meio de grupos de mensagens, redes sociais ou contatos pessoais. Isso gera dificuldades como:
-
-- pouca visibilidade dos materiais disponíveis;
-- dificuldade para encontrar modelos e medidas compatíveis;
-- informações incompletas sobre quantidade e conservação;
-- materiais úteis armazenados ou descartados;
-- dificuldade para comparar preços e localização;
-- falta de um ambiente especializado para esse tipo de negociação.
-
-## Solução proposta
-
-O ObraCircular oferece um ambiente especializado em materiais de construção, permitindo que o vendedor publique informações técnicas do produto e que o comprador pesquise por categoria, localização, preço, quantidade e estado de conservação.
+Em Palmas, onde o projeto será validado, a construção civil está entre os setores de maior expansão: segundo o Observatório Econômico da Prefeitura, **807 novas empresas ligadas ao setor foram abertas entre janeiro e maio de 2026**.
 
 ```mermaid
 flowchart LR
-    A[Material excedente] --> B[Anúncio na plataforma]
-    B --> C[Comprador interessado]
-    C --> D[Negociação e reaproveitamento]
+    A[Material excedente] --> B[Anúncio no app]
+    B --> C[Comprador encontra e pergunta]
+    C --> D[Pagamento com Pix]
+    D --> E[Entrega confirmada com PIN]
+    E --> F[Repasse ao vendedor]
 ```
 
-Além dos anúncios, a plataforma poderá permitir que compradores cadastrem materiais que estão procurando. Quando um item compatível for publicado, o usuário será notificado.
+### Objetivos
 
-## Objetivos
-
-### Objetivo geral
-
-Facilitar o reaproveitamento e a comercialização de materiais excedentes de obras, reduzindo custos, desperdícios e descarte desnecessário.
-
-### Objetivos específicos
-
-- conectar vendedores e compradores de materiais de construção;
+- conectar quem tem materiais sobrando a quem precisa deles;
 - facilitar a busca por produtos específicos e em pequenas quantidades;
 - permitir que vendedores recuperem parte do valor investido;
 - ajudar compradores a economizar em construções e reformas;
-- incentivar práticas de economia circular na construção civil;
-- criar oportunidades para profissionais e transportadores locais;
-- desenvolver um modelo replicável em outras cidades.
+- incentivar a economia circular na construção civil;
+- oferecer no celular a mesma experiência da versão web.
 
-## Público-alvo
+### Público-alvo
 
-### Vendedores
+- **Vendedores:** moradores que terminaram uma obra, profissionais da construção (pedreiros, pintores, eletricistas, encanadores), arquitetos, engenheiros, lojas e construtoras.
+- **Compradores:** pessoas construindo ou reformando, pequenos empreiteiros e quem procura peças de reposição ou modelos fora de linha.
 
-- moradores que concluíram uma construção ou reforma;
-- pedreiros, pintores, eletricistas e encanadores;
-- arquitetos e engenheiros;
-- lojas de materiais de construção;
-- construtoras e empresas de reforma.
-
-### Compradores
-
-- pessoas construindo ou reformando;
-- profissionais da construção civil;
-- pequenos empreiteiros;
-- empresas que precisam de materiais em menor quantidade;
-- pessoas procurando peças de reposição ou modelos fora de linha.
-
-## Como funciona
-
-1. O vendedor cria uma conta e publica o material excedente.
-2. O anúncio informa categoria, quantidade, preço, localização, medidas e fotografias.
-3. O comprador pesquisa ou recebe um alerta de compatibilidade.
-4. O comprador envia uma proposta ou demonstra interesse.
-5. As partes combinam pagamento, retirada ou entrega.
-6. Após a negociação, o anúncio é marcado como vendido e os participantes podem registrar uma avaliação.
-
-## Informações específicas dos materiais
-
-Por ser uma plataforma especializada, os anúncios poderão utilizar campos diferentes conforme a categoria:
-
-| Categoria | Exemplos de informações |
-| --- | --- |
-| Pisos e revestimentos | Marca, modelo, lote, dimensões e metragem |
-| Tintas | Cor, volume, validade e condição da embalagem |
-| Portas e janelas | Material, altura, largura e estado de conservação |
-| Tubos e conexões | Material, diâmetro, comprimento e quantidade |
-| Telhas | Modelo, dimensões, material e quantidade |
-| Madeira | Tipo, espessura, comprimento e tratamento |
-| Materiais elétricos | Marca, especificação, quantidade e condição |
-| Louças e metais | Modelo, medidas, cor e estado de conservação |
-
-## Funcionalidades previstas
+## Funcionalidades do app
 
 ### Conta e perfil
 
-- cadastro e autenticação;
-- perfil de pessoa física ou empresa;
-- dados de contato e localização aproximada;
-- histórico de anúncios, compras e avaliações.
+- cadastro e login (o cadastro leva ao login com o e-mail já preenchido);
+- perfil com dados de contato, cidades dos endereços e anúncios publicados;
+- edição de nome, e-mail, telefone e foto de perfil;
+- chave Pix (e-mail ou CPF) para receber as vendas, pedida apenas na hora de anunciar.
 
 ### Anúncios
 
-- cadastro, edição e encerramento de anúncios;
-- upload de fotografias;
-- categorias e atributos específicos;
-- quantidade disponível;
-- indicação de retirada ou possibilidade de entrega;
-- estados `disponível`, `reservado` e `vendido`.
+- cadastro com categoria, quantidade e unidade (m², kg, caixas etc.), estado de conservação, dimensões, modalidade de retirada/entrega e até 5 fotos;
+- aba **Anúncios** com os anúncios do próprio usuário;
+- detalhe com galeria de fotos, informações do material e contato com o vendedor pelo WhatsApp;
+- perguntas e respostas no anúncio e tela **Minhas perguntas** (feitas e recebidas).
 
-### Busca e descoberta
+### Busca na vitrine
 
-- pesquisa por nome e descrição;
-- filtros por categoria, preço, localização e condição;
-- ordenação por preço, distância ou data;
-- favoritos;
-- visualização de materiais próximos.
+- busca por título, descrição e categoria, sem diferenciar acentos;
+- filtros por cidade/UF, categoria e faixa de preço;
+- ordenação por mais recentes, menor preço ou maior preço.
 
-### Alerta de procura
+### Compra, entrega e contestação
 
-- cadastro de um material desejado;
-- definição de categoria, quantidade, características e distância máxima;
-- notificação quando um anúncio compatível for publicado.
+- pagamento com Pix (QR code ou copia e cola) pelo Mercado Pago, com reserva do anúncio durante o pagamento;
+- **Meus pedidos**, com o PIN de entrega que o comprador informa ao receber o material;
+- **Minhas vendas**, onde o vendedor confirma a entrega digitando o PIN;
+- contestação de pedidos pagos (material não recebido, danificado, diferente do anúncio etc.).
 
-### Administração
+### Painel administrativo
 
-- gerenciamento de usuários e anúncios;
-- moderação de conteúdo;
-- recebimento e análise de denúncias;
-- gerenciamento de categorias;
-- acompanhamento de indicadores da plataforma.
+- resumo da plataforma, gestão de usuários, anúncios, categorias e perguntas;
+- análise de contestações e registro de reembolsos;
+- fila de repasses aos vendedores, com a taxa da plataforma descontada.
 
-## Funcionalidades futuras
+## Próximos passos
 
-- pagamentos dentro da plataforma;
-- integração com serviços de entrega e frete;
-- cálculo estimado de transporte;
-- mapa de anúncios próximos;
-- chat em tempo real;
-- planos profissionais;
-- anúncios patrocinados;
-- recomendação automática de materiais compatíveis;
-- perfil de profissionais da construção civil;
-- expansão para outras cidades e estados.
+Recursos da versão web que ainda não estão no app:
 
+- sessão com token: hoje o login não gera token, e a publicação de anúncios usa um usuário de desenvolvimento;
+- edição, encerramento e exclusão de anúncios pelo próprio vendedor;
+- recuperação de senha;
+- edição e exclusão de endereços;
+- cancelamento de pedido pelo comprador;
+- destaque pago de anúncios;
+- conta Mercado Pago do vendedor com repasse automático.
 
-## Proposta de valor
+## Tecnologias
 
-| Público | Valor oferecido |
+| Camada | Tecnologias |
 | --- | --- |
-| Vendedor | Recuperar parte do investimento e liberar espaço de armazenamento |
-| Comprador | Encontrar materiais mais baratos, específicos ou em pequenas quantidades |
-| Profissional | Encontrar materiais e potenciais clientes |
-| Construtora | Melhorar a gestão de excedentes e apoiar práticas sustentáveis |
-| Sociedade | Reduzir desperdício e descarte de materiais ainda utilizáveis |
+| App | Expo SDK 54, React Native 0.81, Expo Router, TypeScript |
+| API | Python 3.11+, FastAPI, SQLAlchemy, Alembic, Pillow |
+| Banco de dados | PostgreSQL |
+| Pagamentos | Mercado Pago (Pix) |
 
-## Diferenciais
+## Estrutura do repositório
 
-- especialização em materiais de construção;
-- atributos técnicos específicos para cada categoria;
-- venda de pequenas quantidades;
-- alerta de materiais procurados;
-- foco inicial no mercado local;
-- integração futura com profissionais e transportadores;
-- possibilidade de expansão nacional.
+```
+ObraCircular_mobile/
+├── backend/            API FastAPI (rotas, modelos, migrations e testes)
+├── frontend/           App Expo / React Native
+│   └── src/
+│       ├── app/        Telas (roteamento por arquivos do Expo Router)
+│       ├── components/ Componentes reutilizáveis
+│       ├── features/   Regras de cada funcionalidade e testes
+│       ├── services/   Chamadas à API
+│       └── theme/      Cores e tokens visuais
+└── docs/
+    └── apresentacao/   PDF da apresentação
+```
 
-## Regras e cuidados
+## Como executar
 
-Para preservar a confiança e a segurança da comunidade, a plataforma deverá estabelecer algumas regras:
+### Backend
 
-- o anúncio deverá apresentar descrição e fotografias reais;
-- o vendedor será responsável por informar corretamente a condição do material;
-- produtos vencidos, ilícitos, perigosos ou sem identificação não serão permitidos;
-- materiais estruturais usados poderão ser proibidos ou submetidos a regras específicas;
-- a plataforma não certificará a qualidade técnica dos produtos;
-- comprador e vendedor deverão verificar o material antes de concluir a negociação;
-- denúncias poderão resultar na suspensão do anúncio ou da conta;
-- dados pessoais deverão ser coletados somente quando necessários.
+Requisitos: Python 3.11 ou superior e PostgreSQL com o banco `obra_circular` criado. No PowerShell, a partir da raiz do repositório:
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m alembic upgrade head
+fastapi dev app/main.py
+```
+
+Revise o `DATABASE_URL` em `backend/.env` antes de aplicar as migrations. A documentação interativa fica em `http://127.0.0.1:8000/docs`.
+
+### App
+
+```bash
+cd frontend
+npm ci
+cp .env.example .env
+npm start
+```
+
+Ajuste `EXPO_PUBLIC_API_URL` no `frontend/.env` conforme o ambiente (emulador, simulador ou celular) e abra o app pelo Expo Go lendo o QR code. Também estão disponíveis `npm run android`, `npm run ios` e `npm run web`.
+
+## Documentação técnica
+
+- [backend/README.md](backend/README.md): rotas da API, Pix, PIN de entrega, repasses, contestações, fotos e migrations.
+- [frontend/README.md](frontend/README.md): telas do app, configuração da API, uso em redes que isolam o celular e verificações (`lint`, `typecheck` e testes).
+
+## Regras de uso
+
+- o anúncio deve ter descrição e fotos reais do material;
+- o vendedor é responsável por informar corretamente a condição do material;
+- produtos vencidos, ilícitos, perigosos ou sem identificação não são permitidos;
+- a plataforma não certifica a qualidade técnica dos produtos;
+- o comprador só informa o PIN de entrega depois de receber e conferir o material;
+- o administrador pode encerrar anúncios e bloquear contas que descumpram as regras.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).

@@ -1,0 +1,12 @@
+backend/venv/
+backend/.env
+# Fotos enviadas pelos anúncios (servidas em /uploads)
+backend/storage/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+backend/.uvicorn.log
+frontend/.expo-web.log
