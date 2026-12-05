@@ -350,6 +350,12 @@ class PagamentoPixService:
     # ------------------------------------------------------- conciliação
 
     def _aplicar_pagamento(self, dados: dict[str, Any]) -> None:
+        # Pix de destaque de anúncio (external_reference "destaque:<id>"), recebido pela mesma conta.
+        from app.services.destaque_anuncio import DestaqueAnuncioService, eh_referencia_destaque
+
+        if eh_referencia_destaque(dados.get("external_reference")):
+            DestaqueAnuncioService(self.db, settings=self.settings).aplicar_pagamento(dados)
+            return
         try:
             pedido_id = UUID(str(dados.get("external_reference")))
         except ValueError:

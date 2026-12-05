@@ -4,6 +4,8 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { EtiquetaStatus } from "@/components/EtiquetaStatus";
+import { SeloDestaque } from "@/components/SeloDestaque";
+import { estaEmDestaque } from "@/features/anuncios/destaque";
 import { formatarQuantidade } from "@/features/anuncios/materiais";
 import { descreverStatusAnuncio, formatarData, formatarPreco } from "@/features/usuarios/perfil";
 import { Anuncio } from "@/services/anuncios";
@@ -20,6 +22,7 @@ export function ItemAnuncioPerfil({ anuncio }: ItemAnuncioPerfilProps) {
   const preco = formatarPreco(anuncio.preco);
   const publicadoEm = formatarData(anuncio.postado_em);
   const mostrarImagem = Boolean(anuncio.imagem_url) && !imagemFalhou;
+  const destacadoAte = estaEmDestaque(anuncio) ? formatarData(anuncio.destaque_ate as string) : null;
 
   return (
     <View
@@ -28,6 +31,7 @@ export function ItemAnuncioPerfil({ anuncio }: ItemAnuncioPerfilProps) {
         preco,
         formatarQuantidade(anuncio.quantidade, anuncio.unidade),
         status.rotulo,
+        destacadoAte ? `em destaque até ${destacadoAte}` : null,
         publicadoEm ? `publicado em ${publicadoEm}` : null,
       ]
         .filter(Boolean)
@@ -58,8 +62,10 @@ export function ItemAnuncioPerfil({ anuncio }: ItemAnuncioPerfilProps) {
         </Text>
         <View style={styles.rodape}>
           <EtiquetaStatus rotulo={status.rotulo} tom={status.tom} />
+          {destacadoAte ? <SeloDestaque /> : null}
           {publicadoEm ? <Text style={styles.data}>Publicado em {publicadoEm}</Text> : null}
         </View>
+        {destacadoAte ? <Text style={styles.data}>No topo das buscas até {destacadoAte}</Text> : null}
       </View>
     </View>
   );

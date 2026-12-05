@@ -131,5 +131,8 @@ class AnuncioResponse(BaseModel):
     postado_em: datetime
     atualizado_em: datetime
     encerrado_em: datetime | None
+    # Fim do destaque pago vigente (nulo se o anúncio nunca foi destacado).
+    destaque_ate: datetime | None = None
+    em_destaque: bool = False
 
     model_config = ConfigDict(from_attributes=True)

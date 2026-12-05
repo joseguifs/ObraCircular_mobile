@@ -3,6 +3,7 @@ from app.models.anuncio_imagem import AnuncioImagem
 from app.models.anuncio_pergunta import AnuncioPergunta
 from app.models.categoria import Categoria
 from app.models.contestacao import Contestacao
+from app.models.destaque_anuncio import DestaqueAnuncio
 from app.models.endereco import Endereco
 from app.models.pagamento import Pagamento
 from app.models.pedido import Pedido
@@ -16,6 +17,7 @@ __all__ = [
     "AnuncioPergunta",
     "Categoria",
     "Contestacao",
+    "DestaqueAnuncio",
     "Endereco",
     "Pagamento",
     "Pedido",

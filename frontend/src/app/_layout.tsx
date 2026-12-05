@@ -24,6 +24,7 @@ export default function RootLayout() {
         <Stack.Screen name="anuncios/meus" options={{ title: "Meus anúncios" }} />
         <Stack.Screen name="anuncios/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="anuncios/sucesso" options={{ headerShown: false }} />
+        <Stack.Screen name="destaques/[id]" options={{ title: "Destacar anúncio" }} />
         <Stack.Screen name="usuarios/[id]" options={{ title: "Perfil" }} />
         <Stack.Screen name="usuarios/[id]/editar" options={{ title: "Editar dados" }} />
         <Stack.Screen name="enderecos/novo" options={{ title: "Novo endereço" }} />

@@ -54,6 +54,20 @@ class Settings(BaseSettings):
     contestacao_prazo_dias: int = Field(
         default=7, ge=1, le=90, validation_alias=_env("CONTESTACAO_PRAZO_DIAS")
     )
+    # Destaque pago de anúncios (como na versão web): preço fixo em BRL e duração em dias.
+    # Valor e duração ficam congelados na compra; mudar aqui não afeta compras já iniciadas.
+    featured_ad_price: Decimal = Field(
+        default=Decimal("10.00"), gt=0, max_digits=12, decimal_places=2, validation_alias=_env("FEATURED_AD_PRICE")
+    )
+    featured_ad_duration_days: int = Field(
+        default=7, ge=1, le=365, validation_alias=_env("FEATURED_AD_DURATION_DAYS")
+    )
+    # Destaque com pagamento simulado (padrão): gera um Pix de demonstração, que não vai ao
+    # Mercado Pago e não pode ser pago, e o app ativa o destaque pelo botão "Simular pagamento".
+    # Use false para cobrar o destaque de verdade com o Pix do Mercado Pago.
+    featured_ad_simulated_payment: bool = Field(
+        default=True, validation_alias=_env("FEATURED_AD_SIMULATED_PAYMENT")
+    )
     # Fotos dos anúncios: gravadas em disco e servidas em /uploads (como na versão web).
     storage_path: Path = Field(default=Path("storage"), validation_alias=_env("STORAGE_PATH"))
     max_anuncio_imagens: int = Field(default=5, ge=1, le=10, validation_alias=_env("MAX_AD_IMAGES"))

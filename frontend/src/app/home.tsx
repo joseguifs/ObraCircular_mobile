@@ -9,6 +9,8 @@ import { BarraAbas } from "@/components/BarraAbas";
 import { CabecalhoTopo } from "@/components/CabecalhoTopo";
 import { CartaoAnuncio } from "@/components/CartaoAnuncio";
 import { FiltrosVitrine } from "@/components/FiltrosVitrine";
+import { VitrineDestaque } from "@/components/VitrineDestaque";
+import { separarVitrine } from "@/features/anuncios/destaque";
 import { FILTROS_INICIAIS, filtrarVitrine, listarCidades } from "@/features/anuncios/vitrine";
 import { ehIdentificadorValido } from "@/features/usuarios/perfil";
 import { Anuncio, listarAnuncios } from "@/services/anuncios";
@@ -82,6 +84,16 @@ export default function HomeScreen() {
   const cidadeSelecionada = cidades.find((item) => item.valor === filtros.cidade)?.rotulo ?? filtros.cidade;
   const { anuncios: listaFiltrada, erroPreco } = filtrarVitrine(anuncios, categorias, filtros);
 
+  // Com busca, categoria, cidade ou preço ativos, a vitrine paga some e tudo vai para a lista.
+  const filtrando = Boolean(
+    filtros.busca.trim() || filtros.categoriaId || filtros.cidade || filtros.precoMinimo.trim() || filtros.precoMaximo.trim(),
+  );
+  const { vitrine, demais } = separarVitrine(listaFiltrada, filtrando);
+
+  function abrirMeusAnuncios() {
+    router.push({ pathname: "/anuncios/meus", params: { nome: nomeExibido, usuarioId: usuarioId ?? "" } });
+  }
+
   const nomeCategoriaSelecionada = categoriaSelecionada ? categoriaPorId.get(categoriaSelecionada)?.nome : null;
   const resumoBusca = listaFiltrada.length
     ? `${listaFiltrada.length} ${listaFiltrada.length === 1 ? "anúncio disponível" : "anúncios disponíveis"}${
@@ -148,6 +160,15 @@ export default function HomeScreen() {
             </View>
           ) : null}
 
+          {!carregando && !erro && vitrine.length > 0 ? (
+            <VitrineDestaque
+              anuncios={vitrine}
+              aoAbrir={abrirAnuncio}
+              aoDestacar={idValido ? abrirMeusAnuncios : undefined}
+              categoriaPorId={categoriaPorId}
+            />
+          ) : null}
+
           <View style={styles.secaoCabecalho}>
             <Text accessibilityRole="header" style={styles.secaoTitulo}>Materiais disponíveis</Text>
             <Pressable accessibilityRole="button" hitSlop={8} onPress={limparFiltros}>
@@ -186,9 +207,11 @@ export default function HomeScreen() {
                 <Text style={styles.botaoTentarTexto}>Limpar filtros</Text>
               </Pressable>
             </View>
+          ) : demais.length === 0 ? (
+            <Text style={styles.resumo}>Todos os anúncios disponíveis estão na vitrine acima.</Text>
           ) : (
             <View style={styles.lista}>
-              {listaFiltrada.map((anuncio) => (
+              {demais.map((anuncio) => (
                 <CartaoAnuncio
                   anuncio={anuncio}
                   categoria={categoriaPorId.get(anuncio.categoria_id)}

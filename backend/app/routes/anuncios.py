@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -151,7 +151,9 @@ def listar_anuncios(
     if situacao is not None:
         consulta = consulta.where(Anuncio.status == situacao)
 
-    return list(db.scalars(consulta.order_by(Anuncio.postado_em.desc())).all())
+    # Anúncios com destaque pago vigente aparecem primeiro, como na versão web.
+    em_destaque = case((Anuncio.destaque_ate > datetime.now(timezone.utc), 0), else_=1)
+    return list(db.scalars(consulta.order_by(em_destaque, Anuncio.postado_em.desc())).all())
 
 
 @router.get("/{anuncio_id}", response_model=AnuncioResponse)
