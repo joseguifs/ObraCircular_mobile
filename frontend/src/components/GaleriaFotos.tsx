@@ -4,7 +4,8 @@ import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, Text, 
 
 // Formato recomendado para as fotos dos anúncios na versão web (1200 × 900 px).
 const PROPORCAO = 3 / 4;
-const ALTURA_MAXIMA = 520;
+// Evita uma foto gigante em telas largas (navegador do computador).
+const ALTURA_MAXIMA = 640;
 
 type GaleriaFotosProps = {
   fotos: string[];
@@ -15,8 +16,8 @@ type GaleriaFotosProps = {
 
 /**
  * Fotos do anúncio lado a lado, passando com o dedo; mostra a posição atual.
- * A foto aparece inteira (sem cortes) num quadro 4:3; o espaço que sobra em fotos
- * verticais ou muito largas é preenchido pela própria foto desfocada.
+ * A foto preenche todo o quadro 4:3, sem faixas nas laterais; em fotos verticais
+ * ou muito largas, as bordas que não cabem no quadro são cortadas.
  */
 export function GaleriaFotos({ fotos, titulo, children }: GaleriaFotosProps) {
   const [largura, setLargura] = useState(0);
@@ -45,17 +46,8 @@ export function GaleriaFotos({ fotos, titulo, children }: GaleriaFotosProps) {
           {fotos.map((url, indice) => (
             <View key={url} style={{ width: largura, height: altura }}>
               <Image
-                accessibilityElementsHidden
-                blurRadius={28}
-                contentFit="cover"
-                importantForAccessibility="no-hide-descendants"
-                source={{ uri: url }}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={styles.veu} />
-              <Image
                 accessibilityLabel={`Foto ${indice + 1} de ${fotos.length} de ${titulo}`}
-                contentFit="contain"
+                contentFit="cover"
                 source={{ uri: url }}
                 style={StyleSheet.absoluteFill}
                 transition={150}
@@ -85,7 +77,6 @@ const styles = StyleSheet.create({
   container: { overflow: "hidden", backgroundColor: "#0C1E36" },
   // Antes de medir a largura, reserva o espaço do quadro 4:3 para não pular o layout.
   semMedida: { aspectRatio: 4 / 3, maxHeight: ALTURA_MAXIMA },
-  veu: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(12,30,54,0.35)" },
   sobreposicao: { ...StyleSheet.absoluteFillObject, padding: 16, justifyContent: "space-between" },
   contador: {
     alignSelf: "flex-end",
