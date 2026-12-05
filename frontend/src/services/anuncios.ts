@@ -26,6 +26,9 @@ export type Anuncio = {
   postado_em: string;
   atualizado_em: string;
   encerrado_em: string | null;
+  // Fim do destaque pago vigente; em_destaque já vem calculado pelo backend.
+  destaque_ate?: string | null;
+  em_destaque?: boolean;
 };
 
 export type CriarAnuncio = {

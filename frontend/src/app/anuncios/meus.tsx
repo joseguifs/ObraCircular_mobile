@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { ItemAnuncioPerfil } from "@/components/ItemAnuncioPerfil";
+import { COR_DESTAQUE, COR_DESTAQUE_TEXTO } from "@/components/SeloDestaque";
+import { podeDestacar, rotuloAcaoDestaque } from "@/features/anuncios/destaque";
 import { lerParametro } from "@/features/pagamentos/pagamento";
 import { ehIdentificadorValido, filtrarAnuncios, FiltroAnuncios } from "@/features/usuarios/perfil";
 import { Anuncio, listarAnunciosDoVendedor } from "@/services/anuncios";
@@ -63,6 +65,10 @@ export default function MeusAnunciosScreen() {
 
   function abrirAnuncio(anuncio: Anuncio) {
     router.push({ pathname: "/anuncios/[id]", params: { id: anuncio.id, nome, usuarioId } });
+  }
+
+  function destacarAnuncio(anuncio: Anuncio) {
+    router.push({ pathname: "/destaques/[id]", params: { id: anuncio.id, nome, usuarioId } });
   }
 
   if (estado.situacao === "carregando") {
@@ -156,14 +162,28 @@ export default function MeusAnunciosScreen() {
         <RefreshControl colors={[cores.acao]} onRefresh={puxarParaAtualizar} refreshing={atualizando} tintColor={cores.acao} />
       }
       renderItem={({ item }) => (
-        <Pressable
-          accessibilityHint="Abre o anúncio"
-          accessibilityRole="button"
-          onPress={() => abrirAnuncio(item)}
-          style={({ pressed }) => (pressed ? styles.pressionado : null)}
-        >
-          <ItemAnuncioPerfil anuncio={item} />
-        </Pressable>
+        <View style={styles.itemComAcoes}>
+          <Pressable
+            accessibilityHint="Abre o anúncio"
+            accessibilityRole="button"
+            onPress={() => abrirAnuncio(item)}
+            style={({ pressed }) => (pressed ? styles.pressionado : null)}
+          >
+            <ItemAnuncioPerfil anuncio={item} />
+          </Pressable>
+          {podeDestacar(item) ? (
+            <Pressable
+              accessibilityHint="Mostra o preço e gera o Pix para colocar o anúncio no topo das buscas"
+              accessibilityLabel={`${rotuloAcaoDestaque(item)}: ${item.titulo}`}
+              accessibilityRole="button"
+              onPress={() => destacarAnuncio(item)}
+              style={({ pressed }) => [styles.botaoDestaque, pressed ? styles.botaoDestaquePressionado : null]}
+            >
+              <Ionicons color={COR_DESTAQUE_TEXTO} name="star" size={16} />
+              <Text style={styles.botaoDestaqueTexto}>{rotuloAcaoDestaque(item)}</Text>
+            </Pressable>
+          ) : null}
+        </View>
       )}
       ItemSeparatorComponent={() => <View style={styles.separador} />}
     />
@@ -203,6 +223,19 @@ const styles = StyleSheet.create({
   filtroTexto: { color: cores.textoSecundario, fontSize: 13, fontWeight: "700" },
   filtroTextoSelecionado: { color: cores.superficie },
   separador: { height: 10 },
+  itemComAcoes: { gap: 8 },
+  botaoDestaque: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: raios.grande,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: COR_DESTAQUE,
+  },
+  botaoDestaquePressionado: { opacity: 0.85 },
+  botaoDestaqueTexto: { color: COR_DESTAQUE_TEXTO, fontSize: 14, fontWeight: "800" },
   pressionado: { opacity: 0.7 },
   vazio: {
     paddingHorizontal: 16,

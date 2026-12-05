@@ -27,6 +27,7 @@ type AnuncioVitrine = {
   postado_em: string;
   cidade?: string | null;
   estado?: string | null;
+  destaque_ate?: string | null;
 };
 
 function normalizarBusca(texto: string) {
@@ -90,10 +91,13 @@ export function filtrarVitrine<T extends AnuncioVitrine>(
   });
 
   const porData = (a: T, b: T) => Date.parse(b.postado_em) - Date.parse(a.postado_em);
+  // Em "mais recentes", os anúncios com destaque pago vigente vêm primeiro (como no backend e na web).
+  const agora = Date.now();
+  const emDestaque = (anuncio: T) => (anuncio.destaque_ate && Date.parse(anuncio.destaque_ate) > agora ? 0 : 1);
   resultado.sort((a, b) => {
     if (filtros.ordenacao === "menor-preco") return Number(a.preco) - Number(b.preco) || porData(a, b);
     if (filtros.ordenacao === "maior-preco") return Number(b.preco) - Number(a.preco) || porData(a, b);
-    return porData(a, b);
+    return emDestaque(a) - emDestaque(b) || porData(a, b);
   });
   return { anuncios: resultado, erroPreco: null };
 }

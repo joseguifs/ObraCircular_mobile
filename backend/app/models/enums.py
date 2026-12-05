@@ -66,6 +66,13 @@ class StatusPagamento(StrEnum):
     REEMBOLSADO = "REEMBOLSADO"
 
 
+class StatusDestaque(StrEnum):
+    AGUARDANDO_PAGAMENTO = "AGUARDANDO_PAGAMENTO"
+    ATIVO = "ATIVO"
+    CANCELADO = "CANCELADO"
+    REEMBOLSADO = "REEMBOLSADO"
+
+
 class MetodoPagamento(StrEnum):
     PIX = "PIX"
     CARTAO_CREDITO = "CARTAO_CREDITO"

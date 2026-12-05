@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -56,6 +56,11 @@ class Anuncio(Base):
         Index("ix_anuncios_status", "status"),
         Index("ix_anuncios_postado_em", text("postado_em DESC")),
         Index(
+            "ix_anuncios_destaque_ate",
+            "destaque_ate",
+            postgresql_where=text("destaque_ate IS NOT NULL AND deletado_em IS NULL"),
+        ),
+        Index(
             "ix_anuncios_busca_ativos",
             "categoria_id",
             text("postado_em DESC"),
@@ -102,6 +107,9 @@ class Anuncio(Base):
     )
     encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deletado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Fim do destaque pago vigente, calculado a partir de `destaques_anuncio`
+    # para ordenar as listagens sem consultar as compras.
+    destaque_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     categoria: Mapped[Categoria] = relationship(back_populates="anuncios")
     vendedor: Mapped[Usuario] = relationship(
@@ -122,3 +130,11 @@ class Anuncio(Base):
     @property
     def estado(self) -> str:
         return self.endereco.estado
+
+    @property
+    def em_destaque(self) -> bool:
+        if self.destaque_ate is None:
+            return False
+        # O SQLite dos testes devolve datas sem fuso; o PostgreSQL devolve em UTC.
+        fim = self.destaque_ate if self.destaque_ate.tzinfo else self.destaque_ate.replace(tzinfo=timezone.utc)
+        return fim > datetime.now(timezone.utc)
