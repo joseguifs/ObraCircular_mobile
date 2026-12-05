@@ -19,6 +19,8 @@ import { BotaoContatoVendedor } from "@/components/BotaoContatoVendedor";
 import { CabecalhoTopo } from "@/components/CabecalhoTopo";
 import { GaleriaFotos } from "@/components/GaleriaFotos";
 import { PerguntasAnuncio } from "@/components/PerguntasAnuncio";
+import { SeloDestaque } from "@/components/SeloDestaque";
+import { estaEmDestaque } from "@/features/anuncios/destaque";
 import { LinhaInformacao } from "@/components/LinhaInformacao";
 import { obterCorFundoAnuncio } from "@/features/anuncios/categorias";
 import { descreverConservacao, descreverEntrega, formatarQuantidade } from "@/features/anuncios/materiais";
@@ -205,6 +207,7 @@ function ConteudoDetalhe({ detalhe, nome, usuarioId }: { detalhe: DetalheAnuncio
         )}
 
         <View style={styles.conteudo}>
+          {estaEmDestaque(anuncio) ? <SeloDestaque /> : null}
           <Text accessibilityRole="header" style={styles.titulo}>{anuncio.titulo}</Text>
           <Text style={styles.subtitulo}>
             {[localizacao, publicadoEm ? `publicado em ${publicadoEm}` : null].filter(Boolean).join(" · ")}

@@ -2,7 +2,9 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { COR_DESTAQUE, SeloDestaque } from "@/components/SeloDestaque";
 import { obterCorFundoAnuncio, obterIconeCategoria } from "@/features/anuncios/categorias";
+import { estaEmDestaque } from "@/features/anuncios/destaque";
 import { formatarData, formatarPreco } from "@/features/usuarios/perfil";
 import { formatarQuantidade } from "@/features/anuncios/materiais";
 import { Anuncio } from "@/services/anuncios";
@@ -21,13 +23,14 @@ export function CartaoAnuncio({ anuncio, categoria, onPress }: CartaoAnuncioProp
   const [imagemFalhou, setImagemFalhou] = useState(false);
   const mostrarImagem = Boolean(anuncio.imagem_url) && !imagemFalhou;
   const publicadoEm = formatarData(anuncio.postado_em);
+  const destacado = estaEmDestaque(anuncio);
 
   return (
     <Pressable
-      accessibilityLabel={`Ver anúncio ${anuncio.titulo}`}
+      accessibilityLabel={`Ver anúncio ${anuncio.titulo}${destacado ? " (em destaque)" : ""}`}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.cartao, pressed ? styles.cartaoPressionado : null]}
+      style={({ pressed }) => [styles.cartao, destacado ? styles.cartaoDestaque : null, pressed ? styles.cartaoPressionado : null]}
     >
       <View style={[styles.miniatura, mostrarImagem ? null : { backgroundColor: obterCorFundoAnuncio(anuncio.id) }]}>
         {mostrarImagem ? (
@@ -41,6 +44,7 @@ export function CartaoAnuncio({ anuncio, categoria, onPress }: CartaoAnuncioProp
         ) : (
           <Ionicons color="rgba(255,255,255,0.55)" name={categoria ? obterIconeCategoria(categoria.nome) : "cube-outline"} size={26} />
         )}
+        {destacado ? <SeloDestaque compacto style={styles.selo} /> : null}
       </View>
 
       <View style={styles.corpo}>
@@ -69,7 +73,9 @@ const styles = StyleSheet.create({
     borderRadius: raios.grande,
     backgroundColor: cores.superficie,
   },
+  cartaoDestaque: { borderColor: COR_DESTAQUE, borderWidth: 1.5 },
   cartaoPressionado: { backgroundColor: cores.superficieSuave },
+  selo: { position: "absolute", top: 6, left: 6 },
   miniatura: {
     width: 104,
     height: 104,

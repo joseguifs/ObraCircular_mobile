@@ -126,3 +126,12 @@ test("cidades vêm dos anúncios ativos, ignoram acentos e não dependem dos dem
   assert.deepEqual(listarCidades([]), []);
   assert.deepEqual(selecionar({ cidade: "inexistente/to" }, anunciosComCidade).anuncios, []);
 });
+
+test("em mais recentes, anúncios em destaque vêm primeiro", () => {
+  const futuro = new Date(Date.now() + 86_400_000).toISOString();
+  const lista = anuncios.map((anuncio) => (anuncio.id === "piso" ? { ...anuncio, destaque_ate: futuro } : anuncio));
+  const { anuncios: resultado } = selecionar({}, lista);
+  assert.equal(resultado[0].id, "piso");
+  const { anuncios: porPreco } = selecionar({ ordenacao: "menor-preco" }, lista);
+  assert.equal(porPreco[0].id, "doacao");
+});
