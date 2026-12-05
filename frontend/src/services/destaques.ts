@@ -6,6 +6,8 @@ export type PrecoDestaque = {
   valor: string;
   duracao_dias: number;
   moeda: string;
+  // Modo de demonstração: nenhuma cobrança real é feita.
+  simulado: boolean;
 };
 
 export type CompraDestaque = {
@@ -28,6 +30,8 @@ export type CompraDestaque = {
   anuncio_destaque_ate: string | null;
   // Presente enquanto a compra aguarda o Pix.
   pix: CobrancaPix | null;
+  // Compra de demonstração: o Pix não vale e a confirmação é feita pelo app.
+  simulado: boolean;
 };
 
 export function consultarPrecoDestaque(): Promise<PrecoDestaque> {
@@ -58,4 +62,9 @@ export function sincronizarCompraDestaque(destaqueId: string, vendedorId: string
 export function listarComprasDestaque(vendedorId: string, anuncioId?: string): Promise<CompraDestaque[]> {
   const filtro = anuncioId ? `&anuncio_id=${encodeURIComponent(anuncioId)}` : "";
   return requisicaoApi<CompraDestaque[]>(`/api/v1/destaques?vendedor_id=${encodeURIComponent(vendedorId)}${filtro}`);
+}
+
+// Modo de demonstração: confirma o Pix simulado e ativa o destaque, sem cobrança real.
+export function simularPagamentoDestaque(destaqueId: string, vendedorId: string): Promise<CompraDestaque> {
+  return requisicaoApi<CompraDestaque>(caminhoDestaque(destaqueId, vendedorId, "/simular-pagamento"), { method: "POST" });
 }
