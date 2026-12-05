@@ -269,6 +269,7 @@ A estrutura segue a tabela `anuncio_imagens` da versão web. A migration `202612
 
 Como na versão web, o vendedor pode pagar para que um anúncio próprio apareça antes dos demais. Na web o pagamento usa o Checkout Pro. No mobile ele usa o mesmo Pix com QR code dos pedidos, recebido pela conta da Obra Circular.
 
+- **Pagamento simulado (padrão):** com `FEATURED_AD_SIMULATED_PAYMENT=true`, o checkout gera um Pix de demonstração. Ele não é enviado ao Mercado Pago e nenhum banco consegue pagá-lo. O app ativa o destaque pelo botão "Simular pagamento aprovado" (`POST /api/v1/destaques/{id}/simular-pagamento?vendedor_id=...`). Use `false` para cobrar de verdade. Se a biblioteca `qrcode` estiver instalada (`python -m pip install qrcode`), o Pix de demonstração também ganha a imagem do QR code.
 - O preço e a duração vêm de `FEATURED_AD_PRICE` (padrão `10.00`) e `FEATURED_AD_DURATION_DAYS` (padrão `7`). Também são aceitos com o prefixo `OBRA_CIRCULAR_`. Valor e duração ficam congelados na compra.
 - Só o vendedor destaca, e apenas anúncios `ATIVO`. Existe no máximo uma compra aguardando Pix por anúncio, e um Pix ainda válido é reaproveitado.
 - O `external_reference` é `destaque:<id>`. O webhook de pagamentos (`/api/v1/webhooks/mercado-pago`) separa por esse prefixo os destaques dos pedidos.
@@ -283,6 +284,7 @@ Como na versão web, o vendedor pode pagar para que um anúncio próprio apareç
 | GET | `/api/v1/destaques?vendedor_id=...&anuncio_id=...` | Compras de destaque do vendedor; `anuncio_id` é opcional. |
 | GET | `/api/v1/destaques/{id}?vendedor_id=...` | Consulta uma compra. |
 | POST | `/api/v1/destaques/{id}/sincronizar?vendedor_id=...` | Consulta o Mercado Pago sem esperar o webhook. |
+| POST | `/api/v1/destaques/{id}/simular-pagamento?vendedor_id=...` | Só no modo simulado: confirma o Pix de demonstração e ativa o destaque. |
 
 No app, o botão "Destacar anúncio" (ou "Estender destaque") fica em Meus anúncios. A home mostra a "Vitrine em destaque" no topo, e os anúncios destacados ganham o selo "Em destaque".
 

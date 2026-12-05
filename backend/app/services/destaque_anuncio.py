@@ -55,6 +55,28 @@ def eh_referencia_destaque(external_reference: object) -> bool:
     return str(external_reference or "").startswith(REFERENCIA_DESTAQUE)
 
 
+# Prefixo do id externo das compras com pagamento simulado (nunca enviadas ao Mercado Pago).
+PREFIXO_SIMULADO = "simulado-"
+
+
+def eh_compra_simulada(destaque: DestaqueAnuncio) -> bool:
+    return str(destaque.pagamento_externo_id or "").startswith(PREFIXO_SIMULADO)
+
+
+def _qr_code_base64(conteudo: str) -> str | None:
+    """Imagem PNG do QR code em base64, se a biblioteca `qrcode` estiver instalada."""
+    try:
+        import qrcode
+    except ImportError:
+        return None
+    import base64
+    from io import BytesIO
+
+    saida = BytesIO()
+    qrcode.make(conteudo, border=2).save(saida, format="PNG")
+    return base64.b64encode(saida.getvalue()).decode("ascii")
+
+
 def _erro(codigo: int, mensagem: str) -> HTTPException:
     return HTTPException(status_code=codigo, detail=mensagem)
 
@@ -77,12 +99,14 @@ class DestaqueAnuncioService:
         return DestaquePreco(
             valor=self.settings.featured_ad_price.quantize(CENTAVOS),
             duracao_dias=self.settings.featured_ad_duration_days,
+            simulado=self.settings.featured_ad_simulated_payment,
         )
 
     # --------------------------------------------------------------- checkout
 
     def criar_checkout(self, dados: DestaqueCheckoutCreate) -> DestaqueResposta:
-        gateway = self.gateway
+        simulado = self.settings.featured_ad_simulated_payment
+        gateway = None if simulado else self.gateway
         agora = _agora()
 
         vendedor = self.db.scalar(
@@ -119,6 +143,8 @@ class DestaqueAnuncioService:
                 pendente.qr_code
                 and pendente.status_pagamento not in STATUS_INUTILIZAVEIS
                 and _com_fuso(pendente.pagamento_expira_em) > agora
+                # Não mistura uma compra simulada com uma real depois de trocar a configuração.
+                and eh_compra_simulada(pendente) == simulado
             ):
                 # Reaproveita o Pix ainda válido (ex.: o vendedor saiu da tela).
                 self.db.commit()
@@ -147,6 +173,9 @@ class DestaqueAnuncioService:
                 status.HTTP_409_CONFLICT,
                 "Já existe um pagamento de destaque em andamento para este anúncio. Tente novamente.",
             ) from exc
+
+        if simulado:
+            return self._gerar_pix_simulado(destaque, anuncio)
 
         payload = self._payload_pix(destaque=destaque, anuncio=anuncio, vendedor=vendedor)
         try:
@@ -179,6 +208,49 @@ class DestaqueAnuncioService:
         destaque.status_detalhe = str(detalhe)[:100] if detalhe is not None else None
         self.db.commit()
         return self._resposta(destaque, anuncio)
+
+    def _gerar_pix_simulado(self, destaque: DestaqueAnuncio, anuncio: Anuncio) -> DestaqueResposta:
+        """Pix de demonstração: não é enviado ao Mercado Pago e nenhum banco consegue pagá-lo."""
+        codigo = f"OBRA CIRCULAR - PIX SIMULADO (DEMONSTRACAO) - DESTAQUE {destaque.id}"
+        destaque.pagamento_externo_id = f"{PREFIXO_SIMULADO}{destaque.id}"
+        destaque.qr_code = codigo
+        destaque.qr_code_base64 = _qr_code_base64(codigo)
+        destaque.metodo = MetodoPagamento.PIX
+        destaque.status_pagamento = StatusPagamento.PENDENTE
+        destaque.status_detalhe = "simulado"
+        self.db.commit()
+        return self._resposta(destaque, anuncio)
+
+    def simular_pagamento(self, destaque_id: UUID, vendedor_id: UUID) -> DestaqueResposta:
+        """Confirma o Pix de demonstração e ativa o destaque, sem cobrança real."""
+        if not self.settings.featured_ad_simulated_payment:
+            raise _erro(status.HTTP_409_CONFLICT, "O pagamento simulado está desligado neste servidor.")
+        destaque = self.db.scalar(
+            select(DestaqueAnuncio)
+            .where(DestaqueAnuncio.id == destaque_id, DestaqueAnuncio.vendedor_id == vendedor_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if destaque is None:
+            raise _erro(status.HTTP_404_NOT_FOUND, "Compra de destaque não encontrada.")
+        if not eh_compra_simulada(destaque):
+            self.db.rollback()
+            raise _erro(status.HTTP_409_CONFLICT, "Esta compra usa o Pix real e não pode ser simulada.")
+        agora = _agora()
+        if destaque.status == StatusDestaque.AGUARDANDO_PAGAMENTO:
+            if _com_fuso(destaque.pagamento_expira_em) <= agora:
+                self._cancelar(destaque, agora)
+                self.db.commit()
+                raise _erro(status.HTTP_409_CONFLICT, "Este Pix expirou. Gere um novo para destacar o anúncio.")
+            self._ativar(destaque, agora)
+            destaque.status_detalhe = "simulado"
+            self.db.commit()
+        elif destaque.status != StatusDestaque.ATIVO:
+            self.db.rollback()
+            raise _erro(status.HTTP_409_CONFLICT, "Esta compra foi encerrada. Gere um novo Pix.")
+        else:
+            self.db.rollback()
+        return self._resposta(destaque)
 
     def _payload_pix(self, *, destaque: DestaqueAnuncio, anuncio: Anuncio, vendedor: Usuario) -> dict[str, Any]:
         partes_nome = vendedor.nome.strip().split(maxsplit=1)
@@ -246,7 +318,11 @@ class DestaqueAnuncioService:
     def sincronizar(self, destaque_id: UUID, vendedor_id: UUID) -> DestaqueResposta:
         """Consulta o Mercado Pago pela compra, útil quando o webhook ainda não chegou."""
         destaque = self._destaque_do_vendedor(destaque_id, vendedor_id)
-        if destaque.status in (StatusDestaque.AGUARDANDO_PAGAMENTO, StatusDestaque.CANCELADO):
+        # A compra simulada não existe no Mercado Pago: não há o que consultar.
+        if not eh_compra_simulada(destaque) and destaque.status in (
+            StatusDestaque.AGUARDANDO_PAGAMENTO,
+            StatusDestaque.CANCELADO,
+        ):
             try:
                 pagamentos_mp = self.gateway.buscar_pagamentos(f"{REFERENCIA_DESTAQUE}{destaque.id}")
             except MercadoPagoErro as exc:
@@ -435,4 +511,5 @@ class DestaqueAnuncioService:
             cancelado_em=_com_fuso(destaque.cancelado_em) if destaque.cancelado_em else None,
             anuncio_destaque_ate=_com_fuso(anuncio.destaque_ate) if anuncio and anuncio.destaque_ate else None,
             pix=pix,
+            simulado=eh_compra_simulada(destaque),
         )

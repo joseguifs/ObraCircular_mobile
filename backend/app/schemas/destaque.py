@@ -15,6 +15,8 @@ class DestaquePreco(BaseModel):
     valor: Decimal
     duracao_dias: int
     moeda: str = "BRL"
+    # Pagamento de demonstração: nenhuma cobrança real é feita.
+    simulado: bool = False
 
 
 class DestaqueCheckoutCreate(BaseModel):
@@ -46,3 +48,5 @@ class DestaqueResposta(BaseModel):
     anuncio_destaque_ate: datetime | None
     # Presente apenas enquanto a compra aguarda o Pix.
     pix: CobrancaPix | None = None
+    # Compra de demonstração: o Pix não vale e o pagamento é confirmado pelo app.
+    simulado: bool = False

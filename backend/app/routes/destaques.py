@@ -46,3 +46,11 @@ def sincronizar_destaque(
 ) -> DestaqueResposta:
     """Consulta o Mercado Pago e atualiza a compra sem depender da chegada do webhook."""
     return DestaqueAnuncioService(db).sincronizar(destaque_id, vendedor_id)
+
+
+@router.post("/{destaque_id}/simular-pagamento", response_model=DestaqueResposta)
+def simular_pagamento_destaque(
+    destaque_id: UUID, vendedor_id: Annotated[UUID, Query()], db: DbSession
+) -> DestaqueResposta:
+    """Modo de demonstração: confirma o Pix simulado e ativa o destaque, sem cobrança real."""
+    return DestaqueAnuncioService(db).simular_pagamento(destaque_id, vendedor_id)

@@ -23,6 +23,7 @@ import {
   listarComprasDestaque,
   obterCompraDestaque,
   PrecoDestaque,
+  simularPagamentoDestaque,
   sincronizarCompraDestaque,
 } from "@/services/destaques";
 import { cores, raios } from "@/theme/tokens";
@@ -47,6 +48,7 @@ export default function DestacarAnuncioScreen() {
   const [estado, setEstado] = useState<Estado>({ situacao: "carregando" });
   const [compra, setCompra] = useState<CompraDestaque | null>(null);
   const [gerando, setGerando] = useState(false);
+  const [simulando, setSimulando] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const consultas = useRef(0);
@@ -133,6 +135,23 @@ export default function DestacarAnuncioScreen() {
     }
   }
 
+  async function simularPagamento() {
+    if (!compra) return;
+    setSimulando(true);
+    setErro(null);
+    try {
+      const resposta = await simularPagamentoDestaque(compra.id, usuarioId);
+      setCompra(resposta);
+      if (estado.situacao === "pronto") {
+        setEstado({ ...estado, anuncio: { ...estado.anuncio, destaque_ate: resposta.anuncio_destaque_ate } });
+      }
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível simular o pagamento.");
+    } finally {
+      setSimulando(false);
+    }
+  }
+
   function voltarParaMeusAnuncios() {
     router.replace({ pathname: "/anuncios/meus", params: { usuarioId, nome } });
   }
@@ -190,10 +209,35 @@ export default function DestacarAnuncioScreen() {
       {emAndamento && compra?.pix ? (
         <PainelPix
           aoVencer={() => void atualizarCompra(true)}
-          instrucao="Escaneie o QR code ou copie o código e cole na área Pix do app do seu banco. O destaque é ativado logo após a confirmação."
+          instrucao={
+            compra.simulado
+              ? "Pix de demonstração: este código não pode ser pago em nenhum banco. Use o botão abaixo para simular a confirmação."
+              : "Escaneie o QR code ou copie o código e cole na área Pix do app do seu banco. O destaque é ativado logo após a confirmação."
+          }
           pix={compra.pix}
           valor={compra.valor}
         />
+      ) : null}
+
+      {emAndamento && compra?.simulado ? (
+        <View style={styles.simulacao}>
+          <Pressable
+            accessibilityHint="Confirma o Pix de demonstração e ativa o destaque, sem cobrança real"
+            accessibilityRole="button"
+            accessibilityState={{ busy: simulando, disabled: simulando }}
+            disabled={simulando}
+            onPress={simularPagamento}
+            style={({ pressed }) => [styles.botaoSimular, pressed || simulando ? styles.botaoSimularPressionado : null]}
+          >
+            {simulando ? (
+              <ActivityIndicator color={cores.superficie} />
+            ) : (
+              <Ionicons color={cores.superficie} name="checkmark-done" size={19} />
+            )}
+            <Text style={styles.botaoSimularTexto}>{simulando ? "Confirmando…" : "Simular pagamento aprovado"}</Text>
+          </Pressable>
+          <AvisoSimulacao />
+        </View>
       ) : null}
 
       {mostrarOferta && podeDestacar(anuncio) ? (
@@ -223,6 +267,7 @@ export default function DestacarAnuncioScreen() {
                 {gerando ? "Gerando Pix…" : `${destacado ? "Estender" : "Destacar"} por ${formatarPreco(preco.valor)} com Pix`}
               </Text>
             </Pressable>
+            {preco.simulado ? <AvisoSimulacao /> : null}
           </View>
         </View>
       ) : null}
@@ -233,7 +278,7 @@ export default function DestacarAnuncioScreen() {
 
       {erro ? <Text accessibilityRole="alert" style={styles.erro}>{erro}</Text> : null}
 
-      {emAndamento ? (
+      {emAndamento && !compra?.simulado ? (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ busy: atualizando }}
@@ -261,6 +306,15 @@ export default function DestacarAnuncioScreen() {
         <Text style={styles.linkTexto}>Voltar para Meus anúncios</Text>
       </Pressable>
     </ScrollView>
+  );
+}
+
+function AvisoSimulacao() {
+  return (
+    <View style={styles.aviso}>
+      <Ionicons color={cores.textoSecundario} name="information-circle-outline" size={15} />
+      <Text style={styles.avisoSimulacao}>Modo demonstração: nenhuma cobrança real é feita.</Text>
+    </View>
   );
 }
 
@@ -318,6 +372,21 @@ const styles = StyleSheet.create({
   botaoDestaquePressionado: { opacity: 0.85 },
   botaoDestaqueTexto: { color: COR_DESTAQUE_TEXTO, fontSize: 15, fontWeight: "800" },
   erro: { color: cores.erro, fontSize: 13, lineHeight: 19 },
+  simulacao: { gap: 8 },
+  botaoSimular: {
+    minHeight: 52,
+    paddingHorizontal: 16,
+    borderRadius: raios.grande,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: cores.acao,
+  },
+  botaoSimularPressionado: { backgroundColor: cores.acaoPressionada },
+  botaoSimularTexto: { color: cores.superficie, fontSize: 15, fontWeight: "800" },
+  aviso: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 8 },
+  avisoSimulacao: { color: cores.textoSecundario, fontSize: 12, fontWeight: "600", textAlign: "center" },
   botaoPrimario: { paddingHorizontal: 20, paddingVertical: 12, borderRadius: raios.medio, backgroundColor: cores.acao },
   botaoPrimarioTexto: { color: cores.superficie, fontSize: 14, fontWeight: "800" },
   botaoSecundario: {

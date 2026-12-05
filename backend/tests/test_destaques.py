@@ -100,6 +100,7 @@ class DestaqueAnuncioTest(unittest.TestCase):
             mp_public_base_url="https://obra.ngrok-free.app",
             featured_ad_price=Decimal("10.00"),
             featured_ad_duration_days=7,
+            featured_ad_simulated_payment=False,
         )
         self.gateway = GatewayFalso()
         self.patches = [
@@ -165,7 +166,7 @@ class DestaqueAnuncioTest(unittest.TestCase):
     def test_preco_vem_da_configuracao(self):
         resposta = self.client.get("/api/v1/destaques/preco")
         self.assertEqual(resposta.status_code, 200)
-        self.assertEqual(resposta.json(), {"valor": "10.00", "duracao_dias": 7, "moeda": "BRL"})
+        self.assertEqual(resposta.json(), {"valor": "10.00", "duracao_dias": 7, "moeda": "BRL", "simulado": False})
 
     def test_checkout_gera_pix_com_referencia_de_destaque(self):
         resposta = self.checkout()
@@ -321,6 +322,70 @@ class DestaqueAnuncioTest(unittest.TestCase):
         # Depois da falha, uma nova tentativa é permitida.
         self.gateway.erro_criacao = None
         self.assertEqual(self.checkout().status_code, 201)
+
+
+    # ------------------------------------------------------- pagamento simulado
+
+    def simular(self, destaque_id, vendedor_id=None):
+        return self.client.post(
+            f"/api/v1/destaques/{destaque_id}/simular-pagamento",
+            params={"vendedor_id": str(vendedor_id or self.vendedor_id)},
+        )
+
+    def test_modo_simulado_nao_chama_o_mercado_pago(self):
+        self.settings.featured_ad_simulated_payment = True
+        self.assertTrue(self.client.get("/api/v1/destaques/preco").json()["simulado"])
+
+        resposta = self.checkout()
+        self.assertEqual(resposta.status_code, 201, resposta.text)
+        corpo = resposta.json()
+        self.assertTrue(corpo["simulado"])
+        self.assertEqual(corpo["status"], "AGUARDANDO_PAGAMENTO")
+        self.assertIn("SIMULADO", corpo["pix"]["qr_code"])
+        self.assertEqual(self.gateway.criados, [])
+
+        # Sincronizar também não consulta o Mercado Pago.
+        self.client.post(f"/api/v1/destaques/{corpo['id']}/sincronizar", params={"vendedor_id": str(self.vendedor_id)})
+        self.assertEqual(self.gateway.pagamentos, {})
+
+    def test_simular_pagamento_ativa_o_destaque(self):
+        self.settings.featured_ad_simulated_payment = True
+        destaque_id = self.checkout().json()["id"]
+
+        resposta = self.simular(destaque_id)
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertEqual(resposta.json()["status"], "ATIVO")
+        self.assertIsNone(resposta.json()["pix"])
+        self.assertTrue(self.anuncio().em_destaque)
+        # Repetir não estende de novo.
+        fim = self.anuncio().destaque_ate
+        self.assertEqual(self.simular(destaque_id).status_code, 200)
+        self.assertEqual(self.anuncio().destaque_ate, fim)
+        self.assertEqual(self.gateway.criados, [])
+
+    def test_simular_exige_o_vendedor_e_o_modo_ligado(self):
+        self.settings.featured_ad_simulated_payment = True
+        destaque_id = self.checkout().json()["id"]
+        self.assertEqual(self.simular(destaque_id, self.outro_id).status_code, 404)
+
+        self.settings.featured_ad_simulated_payment = False
+        self.assertEqual(self.simular(destaque_id).status_code, 409)
+        self.assertIsNone(self.anuncio().destaque_ate)
+
+    def test_compra_real_nao_pode_ser_simulada(self):
+        destaque_id = self.checkout().json()["id"]
+        self.settings.featured_ad_simulated_payment = True
+        self.assertEqual(self.simular(destaque_id).status_code, 409)
+        self.assertIsNone(self.anuncio().destaque_ate)
+
+    def test_pix_simulado_vencido_nao_ativa(self):
+        self.settings.featured_ad_simulated_payment = True
+        destaque_id = self.checkout().json()["id"]
+        compra = self.db.get(DestaqueAnuncio, UUID(destaque_id))
+        compra.pagamento_expira_em = datetime.now(timezone.utc) - timedelta(minutes=1)
+        self.db.commit()
+        self.assertEqual(self.simular(destaque_id).status_code, 409)
+        self.assertIsNone(self.anuncio().destaque_ate)
 
 
 if __name__ == "__main__":

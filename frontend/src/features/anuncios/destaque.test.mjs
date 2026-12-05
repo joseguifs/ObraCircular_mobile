@@ -62,6 +62,7 @@ test("oferece estender quando o anúncio já está em destaque", () => {
 test("descreve os estados da compra", () => {
   const base = { status_pagamento: "PENDENTE", expira_em: null, anuncio_destaque_ate: null };
   assert.equal(descreverCompraDestaque({ ...base, status: "AGUARDANDO_PAGAMENTO" }).tom, "pendente");
+  assert.match(descreverCompraDestaque({ ...base, status: "AGUARDANDO_PAGAMENTO", simulado: true }).descricao, /demonstração/);
   assert.equal(descreverCompraDestaque({ ...base, status: "AGUARDANDO_PAGAMENTO", status_pagamento: "RECUSADO" }).rotulo, "Pagamento recusado");
   assert.equal(descreverCompraDestaque({ ...base, status: "CANCELADO" }).tom, "erro");
   assert.equal(descreverCompraDestaque({ ...base, status: "REEMBOLSADO" }).rotulo, "Destaque estornado");

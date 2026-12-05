@@ -42,6 +42,7 @@ type CompraDestaqueResumo = {
   status_pagamento: string;
   expira_em: string | null;
   anuncio_destaque_ate: string | null;
+  simulado?: boolean;
 };
 
 export function compraEmAndamento(compra: { status: string }): boolean {
@@ -80,6 +81,13 @@ export function descreverCompraDestaque(compra: CompraDestaqueResumo): { rotulo:
       rotulo: "Pagamento recusado",
       descricao: "O Mercado Pago recusou o pagamento. Gere um novo Pix para tentar de novo.",
       tom: "erro",
+    };
+  }
+  if (compra.simulado) {
+    return {
+      rotulo: "Aguardando Pix",
+      descricao: "Pix de demonstração gerado. Simule a confirmação para ativar o destaque.",
+      tom: "pendente",
     };
   }
   return {
